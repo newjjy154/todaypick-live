@@ -825,10 +825,8 @@
         panX: 0,
         panY: 0,
         isDragging: false,
-        startX: 0,
-        startY: 0,
-        panStartX: 0,
-        panStartY: 0
+        lastX: 0,
+        lastY: 0
       };
 
       function getDisplayedImageSize() {
@@ -899,17 +897,19 @@
         state.panX = 0;
         state.panY = 0;
         state.isDragging = false;
-        state.startX = 0;
-        state.startY = 0;
-        state.panStartX = 0;
-        state.panStartY = 0;
+        state.lastX = 0;
+        state.lastY = 0;
+        img.classList.remove("smooth");
+        img.style.transform = "";
         container.classList.remove("dragging");
         container.classList.remove("zoomed");
-        render(false);
+        zoomLabel.textContent = "100%";
+        zoomOutBtn.disabled = true;
+        zoomInBtn.disabled = false;
       }
 
       img.addEventListener("load", () => {
-        render(false);
+        if (state.scale > 1) render(false);
       });
 
       controls.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
@@ -932,40 +932,36 @@
         reset();
       });
 
-      // 모바일 터치: 한 손가락 상하좌우 스와이프 이동
+      // 모바일 터치: 한 손가락 상하좌우 스와이프 이동 (델타 누적 방식)
       container.addEventListener("touchstart", (e) => {
         if (e.target.closest(".zoom-controls, .expand-btn")) return;
-        if (state.scale > 1) {
-          e.stopPropagation();
-          if (e.cancelable) e.preventDefault();
-        }
-        if (e.touches.length !== 1 || state.scale <= 1) {
-          cancelDrag();
+        if (state.scale <= 1 || e.touches.length !== 1) {
+          state.isDragging = false;
+          container.classList.remove("dragging");
           return;
         }
-
+        e.stopPropagation();
         const t = e.touches[0];
         state.isDragging = true;
-        state.startX = t.clientX;
-        state.startY = t.clientY;
-        state.panStartX = state.panX;
-        state.panStartY = state.panY;
+        state.lastX = t.clientX;
+        state.lastY = t.clientY;
         container.classList.add("dragging");
         img.classList.remove("smooth");
-      }, { passive: false });
+      }, { passive: true });
 
       container.addEventListener("touchmove", (e) => {
-        if (!state.isDragging) return;
-        if (e.touches.length !== 1 || state.scale <= 1) {
-          cancelDrag();
-          return;
-        }
+        if (!state.isDragging || state.scale <= 1 || e.touches.length !== 1) return;
         e.stopPropagation();
         if (e.cancelable) e.preventDefault();
 
         const t = e.touches[0];
-        state.panX = state.panStartX + (t.clientX - state.startX);
-        state.panY = state.panStartY + (t.clientY - state.startY);
+        const dx = t.clientX - state.lastX;
+        const dy = t.clientY - state.lastY;
+        state.lastX = t.clientX;
+        state.lastY = t.clientY;
+
+        state.panX += dx;
+        state.panY += dy;
         render(false);
       }, { passive: false });
 
@@ -979,24 +975,27 @@
         cancelDrag();
       }, { passive: true });
 
-      // PC 마우스 드래그
+      // PC 마우스 드래그 (델타 누적 방식)
       container.addEventListener("mousedown", (e) => {
         if (e.button !== 0 || e.target.closest(".zoom-controls, .expand-btn") || state.scale <= 1) return;
         e.preventDefault();
         e.stopPropagation();
         state.isDragging = true;
-        state.startX = e.clientX;
-        state.startY = e.clientY;
-        state.panStartX = state.panX;
-        state.panStartY = state.panY;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
         container.classList.add("dragging");
         img.classList.remove("smooth");
       });
 
       window.addEventListener("mousemove", (e) => {
-        if (!state.isDragging) return;
-        state.panX = state.panStartX + (e.clientX - state.startX);
-        state.panY = state.panStartY + (e.clientY - state.startY);
+        if (!state.isDragging || state.scale <= 1) return;
+        const dx = e.clientX - state.lastX;
+        const dy = e.clientY - state.lastY;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+
+        state.panX += dx;
+        state.panY += dy;
         render(false);
       });
 
@@ -1068,9 +1067,9 @@
 
     function closeFullscreenImage() {
       fsZoom.cancelDrag();
+      fsZoom.reset();
       fullscreenViewer.classList.remove("open");
       fullscreenViewer.setAttribute("aria-hidden", "true");
-      fsZoom.reset();
     }
 
     expandBtn.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
@@ -1270,11 +1269,11 @@
     function closeModal() {
       closeFullscreenImage();
       modalZoom.cancelDrag();
+      modalZoom.reset();
       modal.classList.remove("open");
       document.body.classList.remove("modal-open");
       currentModalNum = null;
       isCopiedState = false;
-      modalZoom.reset();
     }
 
     closeBtn.addEventListener("click", closeModal);
