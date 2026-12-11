@@ -1,0 +1,14 @@
+[오늘의픽 라이브 룩북 사용 안내]
+
+1. 폴더 구성
+- index.html : 메인 화면 파일 (수정 불필요)
+- config.js  : 페이스북 ID, 기본 언어, 추가 언어 설정 파일
+- img/       : 상품 이미지 넣는 폴더 (1_1.jpg, 1_2.jpg, 2_1.jpg ...)
+
+2. 페이스북 ID 바꾸는 법
+- config.js 파일을 메모장으로 열고 DEFAULT_FB_ID 값을 본인 페이스북 ID로 변경
+- 또는 링크 뒤에 ?fb=새아이디 를 붙여서 접속 (예: https://newjjy154.github.io/todaypick-live/?fb=새아이디)
+
+3. 언어 추가하는 법
+- config.js 의 LANGUAGES 항목 안에 새 언어 코드(예: vi, ja, zh) 블록을 추가하면 상단 버튼이 자동 생성됨
+- 링크 뒤에 ?lang=ko 또는 ?lang=en 을 붙이면 해당 언어로 바로 열림 (기본값은 태국어 th)

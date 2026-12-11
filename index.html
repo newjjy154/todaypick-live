@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TodayPick LIVE LOOKBOOK</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --text: #f3f4f6;
+      --sub: #9ca3af;
+      --accent: #1877f2;
+      --border: #2a2f3a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans Thai", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      padding: 16px 12px 48px;
+    }
+    header {
+      max-width: 960px;
+      margin: 0 auto 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    header .badge {
+      font-size: 12px;
+      color: var(--sub);
+      background: var(--card);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .lang-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: var(--card);
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: var(--sub);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .lang-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .grid {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    }
+    @media (min-width: 900px) {
+      .grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .item {
+      position: relative;
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      aspect-ratio: 3 / 4;
+      cursor: pointer;
+    }
+    .item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s ease;
+    }
+    .item:active img { transform: scale(0.98); }
+    .item .num-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      backdrop-filter: blur(4px);
+    }
+    .empty {
+      max-width: 960px;
+      margin: 60px auto;
+      text-align: center;
+      color: var(--sub);
+      font-size: 14px;
+      display: none;
+    }
+
+    /* 상세 모달 */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 14px;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 92vh;
+    }
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-top .title { font-size: 16px; font-weight: 700; }
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--sub);
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+    .main-view {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 55vh;
+      background: #0a0c0f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .main-view img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .thumbs {
+      display: none;
+      gap: 8px;
+      padding: 10px 14px 0;
+      overflow-x: auto;
+    }
+    .thumbs.show { display: flex; }
+    .thumbs img {
+      width: 54px;
+      height: 70px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      opacity: 0.65;
+    }
+    .thumbs img.active {
+      border-color: var(--accent);
+      opacity: 1;
+    }
+    .modal-actions {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .fb-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 16px;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+    }
+    .fb-btn:active { opacity: 0.9; }
+    .fb-hint {
+      text-align: center;
+      font-size: 11px;
+      color: var(--sub);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <h1 id="pageTitle">TodayPick ไลฟ์ลุคบุ๊ก</h1>
+      <span class="badge" id="countBadge">...</span>
+    </div>
+    <!-- config.js에 등록된 언어 수만큼 버튼이 자동 생성됩니다 -->
+    <div class="lang-switch" id="langSwitch" role="group" aria-label="Language switch"></div>
+  </header>
+
+  <main class="grid" id="grid"></main>
+  <div class="empty" id="emptyMsg"></div>
+
+  <!-- 상세 보기 모달 -->
+  <div class="modal" id="modal">
+    <div class="modal-box">
+      <div class="modal-top">
+        <span class="title" id="modalTitle">#1</span>
+        <button class="close-btn" id="closeBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="main-view">
+        <img id="modalMainImg" src="" alt="Product detail" />
+      </div>
+      <div class="thumbs" id="thumbList"></div>
+      <div class="modal-actions">
+        <a class="fb-btn" id="fbLink" href="#" target="_blank" rel="noopener noreferrer">
+          สอบถามผ่าน Facebook
+        </a>
+        <div class="fb-hint" id="fbTargetHint"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 및 언어 팩 분리 파일 (여기서 페이스북 ID 및 언어를 동적으로 추가/수정) -->
+  <script src="./config.js"></script>
+  <script>
+    const APP_CFG = window.LOOKBOOK_CONFIG || {};
+    const LANGUAGES = APP_CFG.LANGUAGES || {};
+    const langCodes = Object.keys(LANGUAGES);
+
+    const params = new URLSearchParams(window.location.search);
+    const paramLang = params.get("lang");
+    let currentLang = (paramLang && LANGUAGES[paramLang])
+      ? paramLang
+      : (LANGUAGES[APP_CFG.DEFAULT_LANG] ? APP_CFG.DEFAULT_LANG : langCodes[0]);
+
+    let loadedItems = [];
+    let currentModalNum = null;
+
+    function getActiveFbId() {
+      const queryFb = params.get("fb");
+      return (queryFb && queryFb.trim()) ? queryFb.trim() : (APP_CFG.DEFAULT_FB_ID || "");
+    }
+
+    function formatTemplate(str, vars) {
+      return String(str || "").replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : ""));
+    }
+
+    function buildFacebookUrl(fbId, itemNum) {
+      const cleanId = encodeURIComponent(fbId);
+      const t = LANGUAGES[currentLang] || {};
+      if (APP_CFG.USE_MESSENGER) {
+        const msg = formatTemplate(t.msgText, { n: itemNum });
+        return `https://m.me/${cleanId}?text=${encodeURIComponent(msg)}`;
+      }
+      return `https://www.facebook.com/${cleanId}`;
+    }
+
+    const pageTitle = document.getElementById("pageTitle");
+    const langSwitch = document.getElementById("langSwitch");
+    const grid = document.getElementById("grid");
+    const countBadge = document.getElementById("countBadge");
+    const emptyMsg = document.getElementById("emptyMsg");
+    const modal = document.getElementById("modal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalMainImg = document.getElementById("modalMainImg");
+    const thumbList = document.getElementById("thumbList");
+    const fbLink = document.getElementById("fbLink");
+    const fbTargetHint = document.getElementById("fbTargetHint");
+    const closeBtn = document.getElementById("closeBtn");
+
+    function renderLanguageButtons() {
+      langSwitch.innerHTML = "";
+      langCodes.forEach((code) => {
+        const btn = document.createElement("button");
+        btn.className = "lang-btn" + (code === currentLang ? " active" : "");
+        btn.dataset.lang = code;
+        btn.textContent = LANGUAGES[code].label || code.toUpperCase();
+        btn.addEventListener("click", () => applyLanguage(code));
+        langSwitch.appendChild(btn);
+      });
+    }
+
+    function applyLanguage(lang) {
+      if (!LANGUAGES[lang]) return;
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      const t = LANGUAGES[lang];
+
+      pageTitle.textContent = t.title || "TodayPick LIVE LOOKBOOK";
+      emptyMsg.textContent = t.empty || "";
+      countBadge.textContent = loadedItems.length > 0
+        ? formatTemplate(t.count, { n: loadedItems.length })
+        : (t.loading || "...");
+
+      langSwitch.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.lang === lang);
+      });
+
+      if (currentModalNum !== null && modal.classList.contains("open")) {
+        const activeFbId = getActiveFbId();
+        modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalNum });
+        fbLink.textContent = t.fbBtn || "Facebook";
+        fbLink.href = buildFacebookUrl(activeFbId, currentModalNum);
+        fbTargetHint.textContent = formatTemplate(t.fbHint, { id: activeFbId });
+      }
+    }
+
+    function checkImage(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(src);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function loadGallery() {
+      renderLanguageButtons();
+      applyLanguage(currentLang);
+
+      const maxItems = APP_CFG.MAX_ITEMS || 60;
+      const ext = APP_CFG.EXT || "jpg";
+      const checks = [];
+
+      for (let i = 1; i <= maxItems; i++) {
+        checks.push(
+          checkImage(`./img/${i}_1.${ext}`).then((src) => (src ? { num: i, src } : null))
+        );
+      }
+      loadedItems = (await Promise.all(checks)).filter(Boolean);
+
+      const t = LANGUAGES[currentLang] || {};
+      countBadge.textContent = formatTemplate(t.count, { n: loadedItems.length });
+      if (loadedItems.length === 0) {
+        emptyMsg.style.display = "block";
+        return;
+      }
+
+      loadedItems.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "item";
+        card.innerHTML = `
+          <img src="${item.src}" alt="#${item.num}" loading="lazy" />
+          <span class="num-tag">#${item.num}</span>
+        `;
+        card.addEventListener("click", () => openModal(item.num, item.src));
+        grid.appendChild(card);
+      });
+    }
+
+    async function openModal(num, firstSrc) {
+      currentModalNum = num;
+      const t = LANGUAGES[currentLang] || {};
+      const activeFbId = getActiveFbId();
+
+      modalTitle.textContent = formatTemplate(t.itemTitle, { n: num });
+      modalMainImg.src = firstSrc;
+      thumbList.innerHTML = "";
+      thumbList.classList.remove("show");
+
+      fbLink.textContent = t.fbBtn || "Facebook";
+      fbLink.href = buildFacebookUrl(activeFbId, num);
+      fbTargetHint.textContent = formatTemplate(t.fbHint, { id: activeFbId });
+
+      modal.classList.add("open");
+
+      const maxSub = APP_CFG.MAX_SUB_IMAGES || 6;
+      const ext = APP_CFG.EXT || "jpg";
+      const subChecks = [];
+      for (let s = 2; s <= maxSub; s++) {
+        subChecks.push(checkImage(`./img/${num}_${s}.${ext}`));
+      }
+      const validSubs = (await Promise.all(subChecks)).filter(Boolean);
+
+      if (validSubs.length > 0) {
+        const allImgs = [firstSrc, ...validSubs];
+        allImgs.forEach((src, idx) => {
+          const thumb = document.createElement("img");
+          thumb.src = src;
+          if (idx === 0) thumb.classList.add("active");
+          thumb.addEventListener("click", () => {
+            modalMainImg.src = src;
+            thumbList.querySelectorAll("img").forEach((el) => el.classList.remove("active"));
+            thumb.classList.add("active");
+          });
+          thumbList.appendChild(thumb);
+        });
+        thumbList.classList.add("show");
+      }
+    }
+
+    closeBtn.addEventListener("click", () => {
+      modal.classList.remove("open");
+      currentModalNum = null;
+    });
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        modal.classList.remove("open");
+        currentModalNum = null;
+      }
+    });
+
+    loadGallery();
+  </script>
+</body>
+</html>
