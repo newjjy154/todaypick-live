@@ -127,42 +127,46 @@
       max-width: 960px;
       margin: 0 auto 12px;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 6px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
     .header-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      min-width: 0;
+      flex-shrink: 1;
     }
     .header-right {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 5px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
     }
     header h1 {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       letter-spacing: -0.3px;
+      white-space: nowrap;
     }
     header .badge {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--sub);
       background: var(--card);
-      padding: 4px 10px;
+      padding: 4px 8px;
       border-radius: 999px;
       border: 1px solid var(--border);
       white-space: nowrap;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
     .theme-btn {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       border: 1px solid var(--border);
       background: var(--card);
@@ -174,10 +178,11 @@
       transition: all 0.15s ease;
       touch-action: manipulation;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      flex-shrink: 0;
     }
     .theme-btn svg {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       display: block;
     }
     .theme-btn:active {
@@ -185,10 +190,10 @@
     }
     .lang-switch {
       display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
+      flex-wrap: nowrap;
+      gap: 2px;
       background: var(--card);
-      padding: 3px;
+      padding: 2px;
       border-radius: 999px;
       border: 1px solid var(--border);
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -197,12 +202,13 @@
       background: transparent;
       border: none;
       color: var(--sub);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 4px 8px;
       border-radius: 999px;
       cursor: pointer;
       transition: all 0.15s ease;
+      white-space: nowrap;
     }
     .lang-btn.active {
       background: var(--accent);
