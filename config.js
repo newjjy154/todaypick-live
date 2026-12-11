@@ -7,6 +7,7 @@ window.LOOKBOOK_CONFIG = {
   MAX_SUB_IMAGES: 6,
   EXT: "jpg",
   // 기본값은 false로 두고, index.html에서 틱톡 제외 환경일 때만 true로 적용
+  
   USE_MESSENGER: false,
 
   LANGUAGES: {
