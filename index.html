@@ -292,11 +292,12 @@
       return `${src}${sep}v=${encodeURIComponent(cacheBustVer)}`;
     }
 
-    // 틱톡 인앱 브라우저 감지 (?tiktok=1 파라미터로 PC 테스트도 가능)
     function isTikTokEnv() {
       if (params.get("tiktok") === "1") return true;
       const ua = navigator.userAgent || "";
-      return /TikTok|BytedanceWebview|Musical_ly/i.test(ua);
+      const ref = document.referrer || "";
+      return /TikTok|BytedanceWebview|ByteLocale|Musical_ly|aweme|ttwebview/i.test(ua)
+        || /tiktok\.com/i.test(ref);
     }
 
     let loadedItems = [];
@@ -373,7 +374,6 @@
       modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalNum });
 
       if (isTikTokEnv()) {
-        // 틱톡 인앱 브라우저: 이동 차단 + 문구 복사 버튼 표시
         actionBtn.removeAttribute("href");
         actionBtn.removeAttribute("target");
         actionBtn.textContent = isCopiedState
@@ -382,7 +382,6 @@
         actionBtn.classList.toggle("copied", isCopiedState);
         subHintText.textContent = formatTemplate(t.tiktokGuide || "", { page: activePage });
       } else {
-        // 일반 브라우저: 기존 Facebook / Messenger 이동 유지
         actionBtn.classList.remove("copied");
         actionBtn.href = buildFacebookUrl(activeFbId, currentModalNum);
         actionBtn.target = "_blank";
@@ -425,7 +424,7 @@
     }
 
     actionBtn.addEventListener("click", async (e) => {
-      if (!isTikTokEnv()) return; // 일반 브라우저는 기본 링크(href)로 정상 이동
+      if (!isTikTokEnv()) return;
       e.preventDefault();
       if (currentModalNum === null) return;
       const t = LANGUAGES[currentLang] || {};
