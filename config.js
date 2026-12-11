@@ -7,7 +7,7 @@ window.LOOKBOOK_CONFIG = {
   USE_MESSENGER: true,
   // 1번: "direct_messages_t" (facebook.com/messages/t/페이지ID)
   // 3번: "external_guide" (틱톡 감지 시 문구 자동 복사 + 외부 브라우저 안내)
-  LINK_MODE: "external_guide",
+  LINK_MODE: "direct_messages_t",
 
   LANGUAGES: {
     th: {
