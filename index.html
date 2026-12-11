@@ -316,10 +316,6 @@
         || /tiktok\.com/i.test(ref);
     }
 
-    function isMessengerEnabled() {
-      return !isTikTokEnv();
-    }
-
     let loadedItems = [];
     let currentModalNum = null;
     let isCopiedState = false;
@@ -374,15 +370,10 @@
         .replace(/\{n\}/g, escapeHtml(vars.n || ""));
     }
 
-    function buildFacebookUrl(fbId, itemNum) {
+    // 메시지 파라미터 없이 순수 페이스북 페이지 URL만 반환
+    function buildFacebookPageUrl(fbId) {
       const cleanId = encodeURIComponent(fbId);
-      const useMessenger = isMessengerEnabled();
-      const freshStamp = `${itemNum}_${Date.now()}`;
-      if (useMessenger) {
-        const msg = getCurrentItemMessage(itemNum);
-        return `https://m.me/${cleanId}?text=${encodeURIComponent(msg)}&_r=${encodeURIComponent(freshStamp)}`;
-      }
-      return `https://www.facebook.com/${cleanId}?_r=${encodeURIComponent(freshStamp)}`;
+      return `https://www.facebook.com/${cleanId}`;
     }
 
     async function copyToClipboard(text) {
@@ -420,20 +411,12 @@
     const subHintText = document.getElementById("subHintText");
     const closeBtn = document.getElementById("closeBtn");
 
-    function refreshActionHref() {
-      if (currentModalNum === null) return;
-      if (isTikTokEnv() && !isMessengerEnabled()) return;
-      const activeFbId = getActiveFbId();
-      actionBtn.href = buildFacebookUrl(activeFbId, currentModalNum);
-    }
-
     function syncModalUI() {
       if (currentModalNum === null) return;
       const t = LANGUAGES[currentLang] || {};
       const activeFbId = getActiveFbId();
       const activePage = getActivePageName();
       const activeContact = getActiveContactName();
-      const useMessenger = isMessengerEnabled();
 
       modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalNum });
 
@@ -443,7 +426,7 @@
         contact: activeContact
       });
 
-      if (isTikTokEnv() && !useMessenger) {
+      if (isTikTokEnv()) {
         actionBtn.removeAttribute("href");
         actionBtn.removeAttribute("target");
         actionBtn.textContent = isCopiedState
@@ -459,10 +442,16 @@
             });
         actionBtn.classList.toggle("copied", isCopiedState);
       } else {
-        actionBtn.classList.remove("copied");
+        actionBtn.href = buildFacebookPageUrl(activeFbId);
         actionBtn.target = "_blank";
-        actionBtn.textContent = t.fbBtn || "Facebook";
-        refreshActionHref();
+        actionBtn.textContent = isCopiedState
+          ? formatTemplate(t.tiktokCopiedBtn || "✓ Copied!", {
+              n: currentModalNum,
+              page: activePage,
+              contact: activeContact
+            })
+          : (t.fbBtn || "Facebook");
+        actionBtn.classList.toggle("copied", isCopiedState);
       }
     }
 
@@ -501,19 +490,18 @@
 
     actionBtn.addEventListener("click", async (e) => {
       if (currentModalNum === null) return;
+      e.preventDefault();
 
-      // 틱톡 환경: 문구 복사
-      if (isTikTokEnv() && !isMessengerEnabled()) {
-        e.preventDefault();
-        const msg = getCurrentItemMessage(currentModalNum);
-        await copyToClipboard(msg);
-        isCopiedState = true;
-        syncModalUI();
-        return;
+      const msg = getCurrentItemMessage(currentModalNum);
+      await copyToClipboard(msg);
+      isCopiedState = true;
+      syncModalUI();
+
+      // 틱톡 제외 환경에서는 문구 복사 후 순수 페이스북 페이지로 이동
+      if (!isTikTokEnv()) {
+        const targetUrl = buildFacebookPageUrl(getActiveFbId());
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
       }
-
-      // 일반 브라우저 환경: 클릭 직전마다 현재 상품 번호 기준으로 href 최신화
-      refreshActionHref();
     });
 
     function checkImage(src) {
@@ -560,11 +548,9 @@
     }
 
     async function openModal(num, firstSrc) {
-      currentModalNum = null;
-      isCopiedState = false;
-      actionBtn.href = "#";
-
       currentModalNum = num;
+      isCopiedState = false;
+
       modalMainImg.src = firstSrc;
       thumbList.innerHTML = "";
       thumbList.classList.remove("show");
@@ -601,7 +587,6 @@
       modal.classList.remove("open");
       currentModalNum = null;
       isCopiedState = false;
-      actionBtn.href = "#";
     }
 
     closeBtn.addEventListener("click", closeModal);
