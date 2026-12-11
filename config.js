@@ -5,7 +5,7 @@ window.LOOKBOOK_CONFIG = {
   MAX_ITEMS: 60,
   MAX_SUB_IMAGES: 6,
   EXT: "jpg",
-  USE_MESSENGER: true,
+  USE_MESSENGER: false,
 
   LANGUAGES: {
     th: {
