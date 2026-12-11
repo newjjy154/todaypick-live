@@ -14,15 +14,18 @@
       --accent: #f3f4f6;
       --accent-hover: #ffffff;
       --accent-text: #111318;
-      --cta-bg: #3b82f6;
-      --cta-hover: #60a5fa;
-      --cta-text: #ffffff;
+      --cta-bg: #2d4263;
+      --cta-hover: #385078;
+      --cta-border: rgba(147, 197, 253, 0.22);
+      --cta-text: #eef2f7;
       --btn-press-active: rgba(255, 255, 255, 0.28);
       --success: #10b981;
       --border: #2a2f3a;
       --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
       --hint-bg: rgba(255, 255, 255, 0.04);
       --pill-bg: rgba(255, 255, 255, 0.08);
+      --num-pill-bg: rgba(15, 17, 21, 0.72);
+      --num-pill-border: rgba(255, 255, 255, 0.14);
       --hl-fb: #93c5fd;
       --hl-tt: #34d399;
       color-scheme: dark;
@@ -40,6 +43,7 @@
         --accent-text: #ffffff;
         --cta-bg: #5b9bf8;
         --cta-hover: #4489f2;
+        --cta-border: transparent;
         --cta-text: #ffffff;
         --btn-press-active: rgba(255, 255, 255, 0.28);
         --success: #0d9468;
@@ -47,6 +51,8 @@
         --card-shadow: 0 10px 30px rgba(20, 20, 22, 0.08);
         --hint-bg: #f6f7f9;
         --pill-bg: rgba(20, 20, 22, 0.05);
+        --num-pill-bg: rgba(255, 255, 255, 0.9);
+        --num-pill-border: rgba(20, 20, 22, 0.12);
         --hl-fb: #2563eb;
         --hl-tt: #0b7a57;
         color-scheme: light;
@@ -64,6 +70,7 @@
       --accent-text: #ffffff;
       --cta-bg: #5b9bf8;
       --cta-hover: #4489f2;
+      --cta-border: transparent;
       --cta-text: #ffffff;
       --btn-press-active: rgba(255, 255, 255, 0.28);
       --success: #0d9468;
@@ -71,6 +78,8 @@
       --card-shadow: 0 10px 30px rgba(20, 20, 22, 0.08);
       --hint-bg: #f6f7f9;
       --pill-bg: rgba(20, 20, 22, 0.05);
+      --num-pill-bg: rgba(255, 255, 255, 0.9);
+      --num-pill-border: rgba(20, 20, 22, 0.12);
       --hl-fb: #2563eb;
       --hl-tt: #0b7a57;
       color-scheme: light;
@@ -85,15 +94,18 @@
       --accent: #f3f4f6;
       --accent-hover: #ffffff;
       --accent-text: #111318;
-      --cta-bg: #3b82f6;
-      --cta-hover: #60a5fa;
-      --cta-text: #ffffff;
+      --cta-bg: #2d4263;
+      --cta-hover: #385078;
+      --cta-border: rgba(147, 197, 253, 0.22);
+      --cta-text: #eef2f7;
       --btn-press-active: rgba(255, 255, 255, 0.28);
       --success: #10b981;
       --border: #2a2f3a;
       --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
       --hint-bg: rgba(255, 255, 255, 0.04);
       --pill-bg: rgba(255, 255, 255, 0.08);
+      --num-pill-bg: rgba(15, 17, 21, 0.72);
+      --num-pill-border: rgba(255, 255, 255, 0.14);
       --hl-fb: #93c5fd;
       --hl-tt: #34d399;
       color-scheme: dark;
@@ -231,13 +243,23 @@
       position: absolute;
       top: 8px;
       left: 8px;
-      background: rgba(15, 17, 21, 0.78);
-      color: #fff;
-      font-size: 13px;
+      min-width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--num-pill-bg);
+      border: 1px solid var(--num-pill-border);
+      color: var(--text);
+      font-size: 14px;
       font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 8px;
-      backdrop-filter: blur(6px);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      padding: 0 9px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
     }
     .empty {
       max-width: 960px;
@@ -282,30 +304,46 @@
       border-bottom: 1px solid var(--border);
       gap: 8px;
     }
-    .modal-top-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .modal-top .title { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
-    .expand-btn {
+    .modal-top .title {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      justify-content: center;
+      min-width: 34px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
       background: var(--pill-bg);
       border: 1px solid var(--border);
       color: var(--text);
-      font-size: 13px;
+      font-size: 19px;
       font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+    .expand-btn {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      z-index: 5;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(15, 17, 21, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
+      backdrop-filter: blur(6px);
       touch-action: manipulation;
     }
     .expand-btn:active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--accent-text);
+      background: var(--btn-press-active);
     }
     .close-btn {
       background: none;
@@ -447,7 +485,7 @@
       line-height: 1.4;
       text-align: center;
       border-radius: 10px;
-      border: none;
+      border: 1px solid var(--cta-border);
       cursor: pointer;
       transition: background 0.15s ease;
     }
@@ -456,6 +494,7 @@
     }
     .action-btn.copied {
       background: var(--success);
+      border-color: transparent;
       color: #ffffff;
     }
     .action-btn:active { opacity: 0.9; }
@@ -564,14 +603,12 @@
   <div class="modal" id="modal">
     <div class="modal-box">
       <div class="modal-top">
-        <div class="modal-top-left">
-          <span class="title" id="modalTitle">#1</span>
-          <button type="button" class="expand-btn" id="expandBtn" aria-label="Expand image">⛶</button>
-        </div>
+        <span class="title" id="modalTitle">1</span>
         <button type="button" class="close-btn" id="closeBtn" aria-label="Close">&times;</button>
       </div>
       <div class="stage-view main-view" id="mainView">
         <img id="modalMainImg" src="" alt="Product detail" />
+        <button type="button" class="expand-btn" id="expandBtn" aria-label="Expand image">⛶</button>
         <div class="zoom-controls" id="modalZoomControls">
           <button type="button" class="zoom-btn" id="modalZoomOutBtn" aria-label="Zoom out">&minus;</button>
           <span class="zoom-label" id="modalZoomLabel" title="Reset zoom">100%</span>
@@ -737,7 +774,7 @@
 
     function getCurrentItemMessage(itemNum) {
       const t = LANGUAGES[currentLang] || {};
-      return formatTemplate(t.msgText || "상품 #{n} 문의합니다.", { n: itemNum });
+      return formatTemplate(t.msgText || "상품 {n} 문의합니다.", { n: itemNum });
     }
 
     function renderHighlightedGuide(langObj, vars) {
@@ -1004,6 +1041,10 @@
       fsZoom.reset();
     }
 
+    expandBtn.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+    expandBtn.addEventListener("touchmove", (e) => e.stopPropagation(), { passive: true });
+    expandBtn.addEventListener("touchend", (e) => e.stopPropagation(), { passive: true });
+    expandBtn.addEventListener("mousedown", (e) => e.stopPropagation());
     expandBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       openFullscreenImage();
@@ -1043,7 +1084,7 @@
               page: activePage,
               contact: activeContact
             })
-          : formatTemplate(t.tiktokCopyBtn || "Copy #{n}", {
+          : formatTemplate(t.tiktokCopyBtn || "Copy {n}", {
               n: currentModalNum,
               page: activePage,
               contact: activeContact
@@ -1146,8 +1187,8 @@
         const card = document.createElement("div");
         card.className = "item";
         card.innerHTML = `
-          <img src="${item.src}" alt="#${item.num}" loading="lazy" />
-          <span class="num-tag">#${item.num}</span>
+          <img src="${item.src}" alt="${item.num}" loading="lazy" />
+          <span class="num-tag">${item.num}</span>
         `;
         card.addEventListener("click", () => openModal(item.num, item.src));
         grid.appendChild(card);
