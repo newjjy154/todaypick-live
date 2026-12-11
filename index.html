@@ -184,6 +184,9 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+      cursor: pointer;
+    }
+    .stage-view.zoomed {
       cursor: grab;
     }
     .stage-view.dragging {
@@ -204,7 +207,7 @@
       pointer-events: none;
     }
     .stage-view img.smooth {
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.18s ease-out;
     }
     .zoom-controls {
       position: absolute;
@@ -214,20 +217,20 @@
       display: flex;
       align-items: center;
       gap: 4px;
-      background: rgba(15, 17, 21, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 17, 21, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 999px;
       padding: 4px 6px;
       backdrop-filter: blur(6px);
     }
     .zoom-btn {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       border: none;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       color: #fff;
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 700;
       line-height: 1;
       display: flex;
@@ -244,9 +247,9 @@
       cursor: default;
     }
     .zoom-label {
-      min-width: 44px;
+      min-width: 46px;
       text-align: center;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       color: #e5e7eb;
       cursor: pointer;
@@ -351,7 +354,7 @@
       height: 38px;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(15, 17, 21, 0.85);
+      background: rgba(15, 17, 21, 0.88);
       color: #fff;
       font-size: 22px;
       line-height: 1;
@@ -449,7 +452,7 @@
     let isCopiedState = false;
 
     const MIN_SCALE = 1;
-    const MAX_SCALE = 4;
+    const MAX_SCALE = 3.5;
     const ZOOM_STEP = 0.5;
 
     function getActiveFbId() {
@@ -529,39 +532,18 @@
       }
     }
 
-    function sanitizeNumber(val, fallback) {
-      return Number.isFinite(val) ? val : fallback;
-    }
-
-    // 확대·드래그·핀치·더블탭·단일탭 컨트롤러 생성기
-    function createZoomController({ container, img, controls, zoomInBtn, zoomOutBtn, zoomLabel, onSingleTap }) {
+    // 버튼 전용 확대 + 한 손가락 상하좌우 스와이프 이동 컨트롤러
+    function createButtonZoomPanController({ container, img, controls, zoomInBtn, zoomOutBtn, zoomLabel, onTap }) {
       const state = {
         scale: 1,
         panX: 0,
         panY: 0,
-        gestureMode: "none", // "none" | "pan" | "pinch"
-        touchStartX: 0,
-        touchStartY: 0,
+        isDragging: false,
+        hasMoved: false,
+        startX: 0,
+        startY: 0,
         panStartX: 0,
-        panStartY: 0,
-        pinchStartDist: 0,
-        pinchStartScale: 1,
-        pinchStartMidX: 0,
-        pinchStartMidY: 0,
-        pinchStartPanX: 0,
-        pinchStartPanY: 0,
-        movedDuringTouch: false,
-        multiTouchOccurred: false,
-        lastTapTime: 0,
-        lastTapX: 0,
-        lastTapY: 0,
-        singleTapTimer: null,
-        isMouseDragging: false,
-        mouseMoved: false,
-        mouseStartX: 0,
-        mouseStartY: 0,
-        mousePanStartX: 0,
-        mousePanStartY: 0
+        panStartY: 0
       };
 
       function getDisplayedImageSize() {
@@ -579,17 +561,12 @@
       }
 
       function clampPan() {
-        state.scale = sanitizeNumber(state.scale, 1);
-        state.panX = sanitizeNumber(state.panX, 0);
-        state.panY = sanitizeNumber(state.panY, 0);
-
-        if (state.scale <= 1.001) {
+        if (state.scale <= 1) {
           state.scale = 1;
           state.panX = 0;
           state.panY = 0;
           return;
         }
-
         const { viewW, viewH, imgW, imgH } = getDisplayedImageSize();
         const maxX = Math.max(0, (imgW * state.scale - viewW) / 2);
         const maxY = Math.max(0, (imgH * state.scale - viewH) / 2);
@@ -600,276 +577,153 @@
         if (state.panY < -maxY) state.panY = -maxY;
       }
 
-      function applyTransform(smooth = false) {
+      function render(smooth = false) {
         clampPan();
         img.classList.toggle("smooth", smooth);
-        img.style.transform = `translate3d(${state.panX.toFixed(2)}px, ${state.panY.toFixed(2)}px, 0) scale(${state.scale.toFixed(4)})`;
+        img.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0) scale(${state.scale})`;
         zoomLabel.textContent = `${Math.round(state.scale * 100)}%`;
-        zoomOutBtn.disabled = state.scale <= MIN_SCALE + 0.01;
-        zoomInBtn.disabled = state.scale >= MAX_SCALE - 0.01;
+        zoomOutBtn.disabled = state.scale <= MIN_SCALE;
+        zoomInBtn.disabled = state.scale >= MAX_SCALE;
+        container.classList.toggle("zoomed", state.scale > 1);
       }
 
-      function setZoom(nextScale, smooth = true) {
-        const safeNext = sanitizeNumber(nextScale, 1);
-        state.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, safeNext));
-        if (state.scale <= 1.01) {
+      function setZoom(nextScale) {
+        const clamped = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Number(nextScale.toFixed(1))));
+        state.scale = clamped;
+        if (state.scale <= 1) {
           state.scale = 1;
           state.panX = 0;
           state.panY = 0;
         }
-        applyTransform(smooth);
+        render(true);
       }
 
-      function reset(smooth = false) {
-        if (state.singleTapTimer) {
-          clearTimeout(state.singleTapTimer);
-          state.singleTapTimer = null;
-        }
+      function reset() {
         state.scale = 1;
         state.panX = 0;
         state.panY = 0;
-        state.gestureMode = "none";
-        state.pinchStartDist = 0;
-        state.movedDuringTouch = false;
-        state.multiTouchOccurred = false;
-        state.isMouseDragging = false;
-        state.mouseMoved = false;
+        state.isDragging = false;
+        state.hasMoved = false;
         container.classList.remove("dragging");
-        applyTransform(smooth);
-      }
-
-      function getTouchesDistance(t1, t2) {
-        return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-      }
-
-      function getTouchesMidpoint(t1, t2) {
-        const rect = container.getBoundingClientRect();
-        return {
-          x: (t1.clientX + t2.clientX) / 2 - (rect.left + rect.width / 2),
-          y: (t1.clientY + t2.clientY) / 2 - (rect.top + rect.height / 2)
-        };
+        render(false);
       }
 
       controls.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
       controls.addEventListener("touchmove", (e) => e.stopPropagation(), { passive: true });
+      controls.addEventListener("touchend", (e) => e.stopPropagation(), { passive: true });
       controls.addEventListener("mousedown", (e) => e.stopPropagation());
 
       zoomInBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        setZoom(state.scale + ZOOM_STEP, true);
+        setZoom(state.scale + ZOOM_STEP);
       });
 
       zoomOutBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        setZoom(state.scale - ZOOM_STEP, true);
+        setZoom(state.scale - ZOOM_STEP);
       });
 
       zoomLabel.addEventListener("click", (e) => {
         e.stopPropagation();
-        reset(true);
+        reset();
       });
 
+      // 모바일 터치: 한 손가락 상하좌우 스와이프 이동 + 단순 탭 감지
       container.addEventListener("touchstart", (e) => {
         if (e.target.closest(".zoom-controls")) return;
         if (e.cancelable) e.preventDefault();
-        img.classList.remove("smooth");
+        if (e.touches.length !== 1) return;
 
-        const count = e.touches.length;
-        if (count === 1) {
-          const t = e.touches[0];
-          state.movedDuringTouch = false;
-          state.multiTouchOccurred = false;
-          state.gestureMode = "pan";
-          state.touchStartX = t.clientX;
-          state.touchStartY = t.clientY;
-          state.panStartX = state.panX;
-          state.panStartY = state.panY;
-        } else if (count >= 2) {
-          if (state.singleTapTimer) {
-            clearTimeout(state.singleTapTimer);
-            state.singleTapTimer = null;
-          }
-          state.multiTouchOccurred = true;
-          state.movedDuringTouch = true;
-          const t1 = e.touches[0];
-          const t2 = e.touches[1];
-          const dist = getTouchesDistance(t1, t2);
-          state.pinchStartDist = Math.max(dist, 12);
-          state.pinchStartScale = state.scale;
-          const mid = getTouchesMidpoint(t1, t2);
-          state.pinchStartMidX = mid.x;
-          state.pinchStartMidY = mid.y;
-          state.pinchStartPanX = state.panX;
-          state.pinchStartPanY = state.panY;
-          state.gestureMode = "pinch";
-        }
+        const t = e.touches[0];
+        state.isDragging = true;
+        state.hasMoved = false;
+        state.startX = t.clientX;
+        state.startY = t.clientY;
+        state.panStartX = state.panX;
+        state.panStartY = state.panY;
+        img.classList.remove("smooth");
       }, { passive: false });
 
       container.addEventListener("touchmove", (e) => {
-        if (e.target.closest(".zoom-controls")) return;
+        if (!state.isDragging || e.target.closest(".zoom-controls")) return;
         if (e.cancelable) e.preventDefault();
+        if (e.touches.length !== 1) return;
 
-        const count = e.touches.length;
-        if (count === 1 && state.gestureMode === "pan") {
-          const t = e.touches[0];
-          const dx = t.clientX - state.touchStartX;
-          const dy = t.clientY - state.touchStartY;
-          if (Math.hypot(dx, dy) > 8) {
-            state.movedDuringTouch = true;
-          }
-          if (state.scale > 1.01) {
-            state.panX = state.panStartX + dx;
-            state.panY = state.panStartY + dy;
-            applyTransform(false);
-          }
-        } else if (count >= 2) {
-          state.multiTouchOccurred = true;
-          state.movedDuringTouch = true;
-          const t1 = e.touches[0];
-          const t2 = e.touches[1];
-          const currentDist = getTouchesDistance(t1, t2);
-
-          if (state.gestureMode !== "pinch" || state.pinchStartDist < 12) {
-            state.pinchStartDist = Math.max(currentDist, 12);
-            state.pinchStartScale = state.scale;
-            const midInit = getTouchesMidpoint(t1, t2);
-            state.pinchStartMidX = midInit.x;
-            state.pinchStartMidY = midInit.y;
-            state.pinchStartPanX = state.panX;
-            state.pinchStartPanY = state.panY;
-            state.gestureMode = "pinch";
-            return;
-          }
-
-          const rawRatio = currentDist / state.pinchStartDist;
-          const safeRatio = Math.max(0.35, Math.min(3.0, rawRatio));
-          const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, state.pinchStartScale * safeRatio));
-          const scaleFactor = nextScale / state.pinchStartScale;
-
-          const currentMid = getTouchesMidpoint(t1, t2);
-          state.panX = currentMid.x - (state.pinchStartMidX - state.pinchStartPanX) * scaleFactor;
-          state.panY = currentMid.y - (state.pinchStartMidY - state.pinchStartPanY) * scaleFactor;
-          state.scale = nextScale;
-
-          applyTransform(false);
+        const t = e.touches[0];
+        const dx = t.clientX - state.startX;
+        const dy = t.clientY - state.startY;
+        if (Math.hypot(dx, dy) > 8) {
+          state.hasMoved = true;
+        }
+        if (state.scale > 1) {
+          state.panX = state.panStartX + dx;
+          state.panY = state.panStartY + dy;
+          render(false);
         }
       }, { passive: false });
 
       container.addEventListener("touchend", (e) => {
-        if (e.target.closest(".zoom-controls")) return;
-        const count = e.touches.length;
+        if (!state.isDragging || e.target.closest(".zoom-controls")) return;
+        const wasTap = !state.hasMoved;
+        state.isDragging = false;
+        state.hasMoved = false;
 
-        if (count === 0) {
-          const wasTap = !state.movedDuringTouch && !state.multiTouchOccurred && e.changedTouches.length > 0;
-          const lastPt = e.changedTouches[0];
-          state.gestureMode = "none";
-          state.pinchStartDist = 0;
-
-          if (state.scale <= 1.03) {
-            reset(true);
-          } else {
-            applyTransform(true);
-          }
-
-          if (wasTap && lastPt) {
-            const now = Date.now();
-            const tapDist = Math.hypot(lastPt.clientX - state.lastTapX, lastPt.clientY - state.lastTapY);
-
-            if (now - state.lastTapTime < 280 && tapDist < 30) {
-              if (state.singleTapTimer) {
-                clearTimeout(state.singleTapTimer);
-                state.singleTapTimer = null;
-              }
-              state.lastTapTime = 0;
-              if (state.scale > 1.05) {
-                reset(true);
-              } else {
-                const rect = container.getBoundingClientRect();
-                const tapOffsetX = lastPt.clientX - (rect.left + rect.width / 2);
-                const tapOffsetY = lastPt.clientY - (rect.top + rect.height / 2);
-                state.scale = 2;
-                state.panX = -tapOffsetX;
-                state.panY = -tapOffsetY;
-                applyTransform(true);
-              }
-            } else {
-              state.lastTapTime = now;
-              state.lastTapX = lastPt.clientX;
-              state.lastTapY = lastPt.clientY;
-
-              if (typeof onSingleTap === "function") {
-                state.singleTapTimer = setTimeout(() => {
-                  state.singleTapTimer = null;
-                  onSingleTap();
-                }, 260);
-              }
-            }
-          }
-        } else if (count === 1) {
-          const t = e.touches[0];
-          state.gestureMode = "pan";
-          state.touchStartX = t.clientX;
-          state.touchStartY = t.clientY;
-          state.panStartX = state.panX;
-          state.panStartY = state.panY;
-          state.pinchStartDist = 0;
+        if (state.scale > 1) {
+          render(true);
+        }
+        if (wasTap && typeof onTap === "function") {
+          onTap();
         }
       }, { passive: true });
 
       container.addEventListener("touchcancel", () => {
-        state.gestureMode = "none";
-        state.pinchStartDist = 0;
-        if (state.scale <= 1.03) reset(true);
+        state.isDragging = false;
+        state.hasMoved = false;
       }, { passive: true });
 
-      // PC 마우스 드래그 & 클릭/더블클릭
+      // PC 마우스 드래그 & 클릭
       container.addEventListener("mousedown", (e) => {
         if (e.button !== 0 || e.target.closest(".zoom-controls")) return;
         e.preventDefault();
-        state.isMouseDragging = true;
-        state.mouseMoved = false;
-        state.mouseStartX = e.clientX;
-        state.mouseStartY = e.clientY;
-        state.mousePanStartX = state.panX;
-        state.mousePanStartY = state.panY;
-        if (state.scale > 1.01) {
+        state.isDragging = true;
+        state.hasMoved = false;
+        state.startX = e.clientX;
+        state.startY = e.clientY;
+        state.panStartX = state.panX;
+        state.panStartY = state.panY;
+        if (state.scale > 1) {
           container.classList.add("dragging");
           img.classList.remove("smooth");
         }
       });
 
       window.addEventListener("mousemove", (e) => {
-        if (!state.isMouseDragging) return;
-        const dx = e.clientX - state.mouseStartX;
-        const dy = e.clientY - state.mouseStartY;
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.startX;
+        const dy = e.clientY - state.startY;
         if (Math.hypot(dx, dy) > 6) {
-          state.mouseMoved = true;
+          state.hasMoved = true;
         }
-        if (state.scale > 1.01) {
-          state.panX = state.mousePanStartX + dx;
-          state.panY = state.mousePanStartY + dy;
-          applyTransform(false);
+        if (state.scale > 1) {
+          state.panX = state.panStartX + dx;
+          state.panY = state.panStartY + dy;
+          render(false);
         }
       });
 
-      window.addEventListener("mouseup", (e) => {
-        if (!state.isMouseDragging) return;
-        const wasClick = !state.mouseMoved;
-        state.isMouseDragging = false;
+      window.addEventListener("mouseup", () => {
+        if (!state.isDragging) return;
+        const wasTap = !state.hasMoved;
+        state.isDragging = false;
+        state.hasMoved = false;
         container.classList.remove("dragging");
-        if (state.scale > 1.01) {
-          applyTransform(true);
+        if (state.scale > 1) {
+          render(true);
         }
-        if (wasClick && typeof onSingleTap === "function") {
-          onSingleTap();
+        if (wasTap && typeof onTap === "function") {
+          onTap();
         }
       });
-
-      container.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        const delta = e.deltaY < 0 ? 0.25 : -0.25;
-        setZoom(state.scale + delta, false);
-      }, { passive: false });
 
       return { setZoom, reset };
     }
@@ -901,20 +755,10 @@
     const fsZoomInBtn = document.getElementById("fsZoomInBtn");
     const fsZoomLabel = document.getElementById("fsZoomLabel");
 
-    const fsZoom = createZoomController({
-      container: fsStage,
-      img: fsImg,
-      controls: fsZoomControls,
-      zoomInBtn: fsZoomInBtn,
-      zoomOutBtn: fsZoomOutBtn,
-      zoomLabel: fsZoomLabel,
-      onSingleTap: null
-    });
-
     function openFullscreenImage() {
       const currentSrc = modalMainImg.getAttribute("src");
       if (!currentSrc) return;
-      fsZoom.reset(false);
+      fsZoom.reset();
       fsImg.src = currentSrc;
       fullscreenViewer.classList.add("open");
       fullscreenViewer.setAttribute("aria-hidden", "false");
@@ -923,17 +767,27 @@
     function closeFullscreenImage() {
       fullscreenViewer.classList.remove("open");
       fullscreenViewer.setAttribute("aria-hidden", "true");
-      fsZoom.reset(false);
+      fsZoom.reset();
     }
 
-    const modalZoom = createZoomController({
+    const fsZoom = createButtonZoomPanController({
+      container: fsStage,
+      img: fsImg,
+      controls: fsZoomControls,
+      zoomInBtn: fsZoomInBtn,
+      zoomOutBtn: fsZoomOutBtn,
+      zoomLabel: fsZoomLabel,
+      onTap: closeFullscreenImage
+    });
+
+    const modalZoom = createButtonZoomPanController({
       container: mainView,
       img: modalMainImg,
       controls: modalZoomControls,
       zoomInBtn: modalZoomInBtn,
       zoomOutBtn: modalZoomOutBtn,
       zoomLabel: modalZoomLabel,
-      onSingleTap: openFullscreenImage
+      onTap: openFullscreenImage
     });
 
     fsCloseBtn.addEventListener("click", (e) => {
@@ -1080,7 +934,7 @@
       currentModalNum = num;
       isCopiedState = false;
       closeFullscreenImage();
-      modalZoom.reset(false);
+      modalZoom.reset();
 
       modalMainImg.src = firstSrc;
       thumbList.innerHTML = "";
@@ -1105,7 +959,7 @@
           thumb.src = src;
           if (idx === 0) thumb.classList.add("active");
           thumb.addEventListener("click", () => {
-            modalZoom.reset(false);
+            modalZoom.reset();
             modalMainImg.src = src;
             thumbList.querySelectorAll("img").forEach((el) => el.classList.remove("active"));
             thumb.classList.add("active");
@@ -1122,7 +976,7 @@
       document.body.classList.remove("modal-open");
       currentModalNum = null;
       isCopiedState = false;
-      modalZoom.reset(false);
+      modalZoom.reset();
     }
 
     closeBtn.addEventListener("click", closeModal);
