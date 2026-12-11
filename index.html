@@ -2,7 +2,6 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TodayPick LIVE LOOKBOOK</title>
   <style>
@@ -356,6 +355,11 @@
       return String(str || "").replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : ""));
     }
 
+    function getCurrentItemMessage(itemNum) {
+      const t = LANGUAGES[currentLang] || {};
+      return formatTemplate(t.msgText || "상품 #{n} 문의합니다.", { n: itemNum });
+    }
+
     function renderHighlightedGuide(langObj, vars) {
       const rawTemplate = String(langObj.contactGuide || "");
       const ttText = String(langObj.tiktokHighlight || "");
@@ -372,13 +376,13 @@
 
     function buildFacebookUrl(fbId, itemNum) {
       const cleanId = encodeURIComponent(fbId);
-      const t = LANGUAGES[currentLang] || {};
       const useMessenger = isMessengerEnabled();
+      const freshStamp = `${itemNum}_${Date.now()}`;
       if (useMessenger) {
-        const msg = formatTemplate(t.msgText, { n: itemNum });
-        return `https://m.me/${cleanId}?text=${encodeURIComponent(msg)}`;
+        const msg = getCurrentItemMessage(itemNum);
+        return `https://m.me/${cleanId}?text=${encodeURIComponent(msg)}&_r=${encodeURIComponent(freshStamp)}`;
       }
-      return `https://www.facebook.com/${cleanId}`;
+      return `https://www.facebook.com/${cleanId}?_r=${encodeURIComponent(freshStamp)}`;
     }
 
     async function copyToClipboard(text) {
@@ -416,6 +420,13 @@
     const subHintText = document.getElementById("subHintText");
     const closeBtn = document.getElementById("closeBtn");
 
+    function refreshActionHref() {
+      if (currentModalNum === null) return;
+      if (isTikTokEnv() && !isMessengerEnabled()) return;
+      const activeFbId = getActiveFbId();
+      actionBtn.href = buildFacebookUrl(activeFbId, currentModalNum);
+    }
+
     function syncModalUI() {
       if (currentModalNum === null) return;
       const t = LANGUAGES[currentLang] || {};
@@ -426,7 +437,6 @@
 
       modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalNum });
 
-      // config.js의 contactGuide와 tiktokHighlight를 기반으로 동적 색상 강조
       subHintText.innerHTML = renderHighlightedGuide(t, {
         n: currentModalNum,
         page: activePage,
@@ -450,9 +460,9 @@
         actionBtn.classList.toggle("copied", isCopiedState);
       } else {
         actionBtn.classList.remove("copied");
-        actionBtn.href = buildFacebookUrl(activeFbId, currentModalNum);
         actionBtn.target = "_blank";
         actionBtn.textContent = t.fbBtn || "Facebook";
+        refreshActionHref();
       }
     }
 
@@ -490,14 +500,20 @@
     }
 
     actionBtn.addEventListener("click", async (e) => {
-      if (!isTikTokEnv() || isMessengerEnabled()) return;
-      e.preventDefault();
       if (currentModalNum === null) return;
-      const t = LANGUAGES[currentLang] || {};
-      const msg = formatTemplate(t.msgText || "상품 #{n} 문의합니다.", { n: currentModalNum });
-      await copyToClipboard(msg);
-      isCopiedState = true;
-      syncModalUI();
+
+      // 틱톡 환경: 문구 복사
+      if (isTikTokEnv() && !isMessengerEnabled()) {
+        e.preventDefault();
+        const msg = getCurrentItemMessage(currentModalNum);
+        await copyToClipboard(msg);
+        isCopiedState = true;
+        syncModalUI();
+        return;
+      }
+
+      // 일반 브라우저 환경: 클릭 직전마다 현재 상품 번호 기준으로 href 최신화
+      refreshActionHref();
     });
 
     function checkImage(src) {
@@ -544,9 +560,11 @@
     }
 
     async function openModal(num, firstSrc) {
-      currentModalNum = num;
+      currentModalNum = null;
       isCopiedState = false;
+      actionBtn.href = "#";
 
+      currentModalNum = num;
       modalMainImg.src = firstSrc;
       thumbList.innerHTML = "";
       thumbList.classList.remove("show");
@@ -579,17 +597,16 @@
       }
     }
 
-    closeBtn.addEventListener("click", () => {
+    function closeModal() {
       modal.classList.remove("open");
       currentModalNum = null;
       isCopiedState = false;
-    });
+      actionBtn.href = "#";
+    }
+
+    closeBtn.addEventListener("click", closeModal);
     modal.addEventListener("click", (e) => {
-      if (e.target === modal) {
-        modal.classList.remove("open");
-        currentModalNum = null;
-        isCopiedState = false;
-      }
+      if (e.target === modal) closeModal();
     });
 
     loadGallery();
