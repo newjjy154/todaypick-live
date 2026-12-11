@@ -169,6 +169,7 @@
       padding: 2px 6px;
     }
     .main-view {
+      position: relative;
       width: 100%;
       aspect-ratio: 3 / 4;
       max-height: 55vh;
@@ -177,11 +178,58 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
     .main-view img {
       width: 100%;
       height: 100%;
       object-fit: contain;
+      transform-origin: center center;
+      will-change: transform;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+    .zoom-controls {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 17, 21, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 4px 6px;
+      backdrop-filter: blur(6px);
+    }
+    .zoom-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .zoom-btn:active {
+      background: var(--accent);
+    }
+    .zoom-label {
+      min-width: 42px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e5e7eb;
+      cursor: pointer;
     }
     .thumbs {
       display: none;
@@ -274,8 +322,13 @@
         <span class="title" id="modalTitle">#1</span>
         <button class="close-btn" id="closeBtn" aria-label="Close">&times;</button>
       </div>
-      <div class="main-view">
+      <div class="main-view" id="mainView">
         <img id="modalMainImg" src="" alt="Product detail" />
+        <div class="zoom-controls" id="zoomControls">
+          <button type="button" class="zoom-btn" id="zoomOutBtn" aria-label="Zoom out">&minus;</button>
+          <span class="zoom-label" id="zoomLabel" title="Reset zoom">100%</span>
+          <button type="button" class="zoom-btn" id="zoomInBtn" aria-label="Zoom in">+</button>
+        </div>
       </div>
       <div class="thumbs" id="thumbList"></div>
       <div class="modal-actions">
@@ -319,6 +372,23 @@
     let loadedItems = [];
     let currentModalNum = null;
     let isCopiedState = false;
+
+    // 확대/이동 상태
+    const MIN_SCALE = 1;
+    const MAX_SCALE = 3;
+    const ZOOM_STEP = 0.5;
+    let scale = 1;
+    let panX = 0;
+    let panY = 0;
+
+    // 터치/포인터 제스처 상태
+    const activePointers = new Map();
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let panStartX = 0;
+    let panStartY = 0;
+    let pointerStartX = 0;
+    let pointerStartY = 0;
 
     function getActiveFbId() {
       const queryFb = params.get("fb");
@@ -370,7 +440,6 @@
         .replace(/\{n\}/g, escapeHtml(vars.n || ""));
     }
 
-    // 메시지 파라미터 없이 순수 페이스북 페이지 URL만 반환
     function buildFacebookPageUrl(fbId) {
       const cleanId = encodeURIComponent(fbId);
       return `https://www.facebook.com/${cleanId}`;
@@ -405,11 +474,139 @@
     const emptyMsg = document.getElementById("emptyMsg");
     const modal = document.getElementById("modal");
     const modalTitle = document.getElementById("modalTitle");
+    const mainView = document.getElementById("mainView");
     const modalMainImg = document.getElementById("modalMainImg");
+    const zoomControls = document.getElementById("zoomControls");
+    const zoomOutBtn = document.getElementById("zoomOutBtn");
+    const zoomInBtn = document.getElementById("zoomInBtn");
+    const zoomLabel = document.getElementById("zoomLabel");
     const thumbList = document.getElementById("thumbList");
     const actionBtn = document.getElementById("actionBtn");
     const subHintText = document.getElementById("subHintText");
     const closeBtn = document.getElementById("closeBtn");
+
+    function clampPan() {
+      if (scale <= 1) {
+        panX = 0;
+        panY = 0;
+        return;
+      }
+      const rect = mainView.getBoundingClientRect();
+      const maxX = (rect.width * (scale - 1)) / 2;
+      const maxY = (rect.height * (scale - 1)) / 2;
+      if (panX > maxX) panX = maxX;
+      if (panX < -maxX) panX = -maxX;
+      if (panY > maxY) panY = maxY;
+      if (panY < -maxY) panY = -maxY;
+    }
+
+    function applyTransform() {
+      clampPan();
+      modalMainImg.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
+      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function setZoom(nextScale) {
+      const clamped = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Number(nextScale.toFixed(2))));
+      scale = clamped;
+      if (scale === 1) {
+        panX = 0;
+        panY = 0;
+      }
+      applyTransform();
+    }
+
+    function resetZoom() {
+      scale = 1;
+      panX = 0;
+      panY = 0;
+      activePointers.clear();
+      pinchStartDist = 0;
+      applyTransform();
+    }
+
+    function getTouchDistance(p1, p2) {
+      const dx = p1.x - p2.x;
+      const dy = p1.y - p2.y;
+      return Math.hypot(dx, dy);
+    }
+
+    zoomInBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setZoom(scale + ZOOM_STEP);
+    });
+
+    zoomOutBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setZoom(scale - ZOOM_STEP);
+    });
+
+    zoomLabel.addEventListener("click", (e) => {
+      e.stopPropagation();
+      resetZoom();
+    });
+
+    zoomControls.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+    });
+
+    mainView.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".zoom-controls")) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        pinchStartDist = getTouchDistance(pts[0], pts[1]);
+        pinchStartScale = scale;
+      } else if (activePointers.size === 1) {
+        pointerStartX = e.clientX;
+        pointerStartY = e.clientY;
+        panStartX = panX;
+        panStartY = panY;
+      }
+    });
+
+    mainView.addEventListener("pointermove", (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2 && pinchStartDist > 0) {
+        const pts = Array.from(activePointers.values());
+        const currentDist = getTouchDistance(pts[0], pts[1]);
+        const nextScale = pinchStartScale * (currentDist / pinchStartDist);
+        setZoom(nextScale);
+      } else if (activePointers.size === 1 && scale > 1) {
+        const dx = e.clientX - pointerStartX;
+        const dy = e.clientY - pointerStartY;
+        panX = panStartX + dx;
+        panY = panStartY + dy;
+        applyTransform();
+      }
+    });
+
+    function handlePointerEnd(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) {
+        pinchStartDist = 0;
+      }
+      if (activePointers.size === 1) {
+        const remaining = Array.from(activePointers.values())[0];
+        pointerStartX = remaining.x;
+        pointerStartY = remaining.y;
+        panStartX = panX;
+        panStartY = panY;
+      }
+    }
+
+    mainView.addEventListener("pointerup", handlePointerEnd);
+    mainView.addEventListener("pointercancel", handlePointerEnd);
+
+    // PC 마우스 휠 확대/축소 지원
+    mainView.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      setZoom(scale + delta);
+    }, { passive: false });
 
     function syncModalUI() {
       if (currentModalNum === null) return;
@@ -497,7 +694,6 @@
       isCopiedState = true;
       syncModalUI();
 
-      // 틱톡 제외 환경에서는 문구 복사 후 순수 페이스북 페이지로 이동
       if (!isTikTokEnv()) {
         const targetUrl = buildFacebookPageUrl(getActiveFbId());
         window.open(targetUrl, "_blank", "noopener,noreferrer");
@@ -550,6 +746,7 @@
     async function openModal(num, firstSrc) {
       currentModalNum = num;
       isCopiedState = false;
+      resetZoom();
 
       modalMainImg.src = firstSrc;
       thumbList.innerHTML = "";
@@ -573,6 +770,7 @@
           thumb.src = src;
           if (idx === 0) thumb.classList.add("active");
           thumb.addEventListener("click", () => {
+            resetZoom();
             modalMainImg.src = src;
             thumbList.querySelectorAll("img").forEach((el) => el.classList.remove("active"));
             thumb.classList.add("active");
@@ -587,6 +785,7 @@
       modal.classList.remove("open");
       currentModalNum = null;
       isCopiedState = false;
+      resetZoom();
     }
 
     closeBtn.addEventListener("click", closeModal);
