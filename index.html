@@ -11,6 +11,7 @@
       --text: #f3f4f6;
       --sub: #9ca3af;
       --accent: #1877f2;
+      --success: #10b981;
       --border: #2a2f3a;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -207,7 +208,7 @@
       flex-direction: column;
       gap: 8px;
     }
-    .fb-btn {
+    .action-btn {
       display: flex;
       align-items: center;
       justify-content: center;
@@ -222,41 +223,18 @@
       border-radius: 10px;
       border: none;
       cursor: pointer;
+      transition: background 0.15s ease;
     }
-    .fb-btn:active { opacity: 0.9; }
-    .fb-hint {
+    .action-btn.copied {
+      background: var(--success);
+      color: #fff;
+    }
+    .action-btn:active { opacity: 0.9; }
+    .sub-hint {
       text-align: center;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--sub);
-    }
-
-    /* 틱톡 인앱 브라우저 예외 안내 박스 */
-    .tiktok-guide {
-      display: none;
-      background: rgba(24, 119, 242, 0.14);
-      border: 1px solid rgba(24, 119, 242, 0.45);
-      border-radius: 10px;
-      padding: 11px 12px;
-      font-size: 12.5px;
-      line-height: 1.5;
-      color: #e5e7eb;
-    }
-    .tiktok-guide.show { display: block; }
-    .tiktok-guide strong {
-      color: #60a5fa;
-      display: block;
-      margin-bottom: 3px;
-      font-size: 13px;
-    }
-    .tiktok-guide .copied-badge {
-      display: inline-block;
-      margin-top: 6px;
-      background: #10b981;
-      color: #052e16;
-      font-weight: 700;
-      font-size: 11.5px;
-      padding: 2px 8px;
-      border-radius: 6px;
+      line-height: 1.4;
     }
   </style>
 </head>
@@ -285,11 +263,10 @@
       </div>
       <div class="thumbs" id="thumbList"></div>
       <div class="modal-actions">
-        <div class="tiktok-guide" id="tiktokGuide"></div>
-        <a class="fb-btn" id="fbLink" href="#" target="_blank" rel="noopener noreferrer">
+        <a class="action-btn" id="actionBtn" href="#" target="_blank" rel="noopener noreferrer">
           สอบถามผ่าน Facebook
         </a>
-        <div class="fb-hint" id="fbTargetHint"></div>
+        <div class="sub-hint" id="subHintText"></div>
       </div>
     </div>
   </div>
@@ -315,35 +292,27 @@
       return `${src}${sep}v=${encodeURIComponent(cacheBustVer)}`;
     }
 
-    function isTikTokInAppBrowser() {
+    // 틱톡 인앱 브라우저 감지 (?tiktok=1 파라미터로 PC 테스트도 가능)
+    function isTikTokEnv() {
+      if (params.get("tiktok") === "1") return true;
       const ua = navigator.userAgent || "";
       return /TikTok|BytedanceWebview|Musical_ly/i.test(ua);
     }
 
-    const TIKTOK_GUIDE_TEXT = {
-      th: {
-        title: "⚠️ TikTok บล็อกการเปิด Facebook โดยตรง",
-        desc: "แตะปุ่ม <b>⋯</b> มุมขวาบน แล้วเลือก <b>\"เปิดในเบราว์เซอร์\"</b> จากนั้นกดปุ่มด้านล่างอีกครั้ง",
-        copied: "✓ คัดลอกข้อความสอบถามสินค้าแล้ว"
-      },
-      ko: {
-        title: "⚠️ 틱톡 앱에서는 Facebook이 바로 열리지 않아요",
-        desc: "오른쪽 위 <b>⋯</b> 버튼을 누른 뒤 <b>\"브라우저에서 열기\"</b>를 선택하고 다시 문의해 주세요.",
-        copied: "✓ 상품 문의 문구가 복사되었습니다"
-      },
-      en: {
-        title: "⚠️ TikTok blocks opening Facebook directly",
-        desc: "Tap <b>⋯</b> at the top right, select <b>\"Open in browser\"</b>, then tap the button below.",
-        copied: "✓ Product inquiry message copied"
-      }
-    };
-
     let loadedItems = [];
     let currentModalNum = null;
+    let isCopiedState = false;
 
     function getActiveFbId() {
       const queryFb = params.get("fb");
       return (queryFb && queryFb.trim()) ? queryFb.trim() : (APP_CFG.DEFAULT_FB_ID || "");
+    }
+
+    function getActivePageName() {
+      const queryPage = params.get("page");
+      return (queryPage && queryPage.trim())
+        ? queryPage.trim()
+        : (APP_CFG.FB_PAGE_NAME || getActiveFbId() || "TodayPick");
     }
 
     function formatTemplate(str, vars) {
@@ -353,13 +322,8 @@
     function buildFacebookUrl(fbId, itemNum) {
       const cleanId = encodeURIComponent(fbId);
       const t = LANGUAGES[currentLang] || {};
-      const msg = formatTemplate(t.msgText, { n: itemNum });
-      const mode = APP_CFG.LINK_MODE || "external_guide";
-
-      if (mode === "direct_messages_t") {
-        return `https://www.facebook.com/messages/t/${cleanId}`;
-      }
       if (APP_CFG.USE_MESSENGER) {
+        const msg = formatTemplate(t.msgText, { n: itemNum });
         return `https://m.me/${cleanId}?text=${encodeURIComponent(msg)}`;
       }
       return `https://www.facebook.com/${cleanId}`;
@@ -396,24 +360,35 @@
     const modalTitle = document.getElementById("modalTitle");
     const modalMainImg = document.getElementById("modalMainImg");
     const thumbList = document.getElementById("thumbList");
-    const fbLink = document.getElementById("fbLink");
-    const fbTargetHint = document.getElementById("fbTargetHint");
-    const tiktokGuide = document.getElementById("tiktokGuide");
+    const actionBtn = document.getElementById("actionBtn");
+    const subHintText = document.getElementById("subHintText");
     const closeBtn = document.getElementById("closeBtn");
 
-    function updateTikTokGuideUI(showCopied) {
-      const mode = APP_CFG.LINK_MODE || "external_guide";
-      if (mode !== "external_guide" || !isTikTokInAppBrowser()) {
-        tiktokGuide.classList.remove("show");
-        return;
+    function syncModalUI() {
+      if (currentModalNum === null) return;
+      const t = LANGUAGES[currentLang] || {};
+      const activeFbId = getActiveFbId();
+      const activePage = getActivePageName();
+
+      modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalNum });
+
+      if (isTikTokEnv()) {
+        // 틱톡 인앱 브라우저: 이동 차단 + 문구 복사 버튼 표시
+        actionBtn.removeAttribute("href");
+        actionBtn.removeAttribute("target");
+        actionBtn.textContent = isCopiedState
+          ? (t.tiktokCopiedBtn || "✓ Copied!")
+          : formatTemplate(t.tiktokCopyBtn || "Copy #{n}", { n: currentModalNum });
+        actionBtn.classList.toggle("copied", isCopiedState);
+        subHintText.textContent = formatTemplate(t.tiktokGuide || "", { page: activePage });
+      } else {
+        // 일반 브라우저: 기존 Facebook / Messenger 이동 유지
+        actionBtn.classList.remove("copied");
+        actionBtn.href = buildFacebookUrl(activeFbId, currentModalNum);
+        actionBtn.target = "_blank";
+        actionBtn.textContent = t.fbBtn || "Facebook";
+        subHintText.textContent = formatTemplate(t.fbHint || "", { id: activeFbId });
       }
-      const g = TIKTOK_GUIDE_TEXT[currentLang] || TIKTOK_GUIDE_TEXT.th;
-      tiktokGuide.innerHTML = `
-        <strong>${g.title}</strong>
-        <div>${g.desc}</div>
-        ${showCopied ? `<span class="copied-badge">${g.copied}</span>` : ""}
-      `;
-      tiktokGuide.classList.add("show");
     }
 
     function renderLanguageButtons() {
@@ -445,24 +420,19 @@
       });
 
       if (currentModalNum !== null && modal.classList.contains("open")) {
-        const activeFbId = getActiveFbId();
-        modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalNum });
-        fbLink.textContent = t.fbBtn || "Facebook";
-        fbLink.href = buildFacebookUrl(activeFbId, currentModalNum);
-        fbTargetHint.textContent = formatTemplate(t.fbHint, { id: activeFbId });
-        updateTikTokGuideUI(false);
+        syncModalUI();
       }
     }
 
-    fbLink.addEventListener("click", async (e) => {
-      const mode = APP_CFG.LINK_MODE || "external_guide";
-      if (mode !== "external_guide") return;
-      if (!isTikTokInAppBrowser()) return;
+    actionBtn.addEventListener("click", async (e) => {
+      if (!isTikTokEnv()) return; // 일반 브라우저는 기본 링크(href)로 정상 이동
       e.preventDefault();
+      if (currentModalNum === null) return;
       const t = LANGUAGES[currentLang] || {};
-      const msg = formatTemplate(t.msgText || "상품 #{n} 문의합니다.", { n: currentModalNum || 1 });
+      const msg = formatTemplate(t.msgText || "상품 #{n} 문의합니다.", { n: currentModalNum });
       await copyToClipboard(msg);
-      updateTikTokGuideUI(true);
+      isCopiedState = true;
+      syncModalUI();
     });
 
     function checkImage(src) {
@@ -510,18 +480,12 @@
 
     async function openModal(num, firstSrc) {
       currentModalNum = num;
-      const t = LANGUAGES[currentLang] || {};
-      const activeFbId = getActiveFbId();
+      isCopiedState = false;
 
-      modalTitle.textContent = formatTemplate(t.itemTitle, { n: num });
       modalMainImg.src = firstSrc;
       thumbList.innerHTML = "";
       thumbList.classList.remove("show");
-
-      fbLink.textContent = t.fbBtn || "Facebook";
-      fbLink.href = buildFacebookUrl(activeFbId, num);
-      fbTargetHint.textContent = formatTemplate(t.fbHint, { id: activeFbId });
-      updateTikTokGuideUI(false);
+      syncModalUI();
 
       modal.classList.add("open");
 
@@ -553,11 +517,13 @@
     closeBtn.addEventListener("click", () => {
       modal.classList.remove("open");
       currentModalNum = null;
+      isCopiedState = false;
     });
     modal.addEventListener("click", (e) => {
       if (e.target === modal) {
         modal.classList.remove("open");
         currentModalNum = null;
+        isCopiedState = false;
       }
     });
 

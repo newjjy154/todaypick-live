@@ -1,13 +1,11 @@
 window.LOOKBOOK_CONFIG = {
   DEFAULT_FB_ID: "61584628935517",
+  FB_PAGE_NAME: "TodayPick",
   DEFAULT_LANG: "th",
   MAX_ITEMS: 60,
   MAX_SUB_IMAGES: 6,
   EXT: "jpg",
   USE_MESSENGER: true,
-  // 1번: "direct_messages_t" (facebook.com/messages/t/페이지ID)
-  // 3번: "external_guide" (틱톡 감지 시 문구 자동 복사 + 외부 브라우저 안내)
-  LINK_MODE: "direct_messages_t",
 
   LANGUAGES: {
     th: {
@@ -17,9 +15,15 @@ window.LOOKBOOK_CONFIG = {
       count: "ทั้งหมด {n} รายการ",
       empty: "ยังไม่มีสินค้าในขณะนี้",
       itemTitle: "สินค้า #{n}",
+      // 일반 브라우저용 (기존 페북/메신저 이동)
       fbBtn: "สอบถามผ่าน Facebook",
       fbHint: "บัญชีที่เชื่อมต่อ: {id}",
-      msgText: "สนใจสินค้าหมายเลข #{n} ค่ะ"
+      // 틱톡 인앱 브라우저 전용 (복사 버튼)
+      tiktokCopyBtn: "คัดลอกข้อความสั่งซื้อ #{n}",
+      tiktokCopiedBtn: "✓ คัดลอกแล้ว! ไปวางในแชทได้เลย",
+      tiktokGuide: "ค้นหาเพจ FB: {page} หรือส่งข้อความใน TikTok",
+      // 전송/복사 메시지
+      msgText: "สนใจสินค้า #{n} ค่ะ\nสี / ไซส์ : "
     },
     ko: {
       label: "한국어",
@@ -30,7 +34,10 @@ window.LOOKBOOK_CONFIG = {
       itemTitle: "상품 #{n}",
       fbBtn: "Facebook으로 문의하기",
       fbHint: "연결된 계정: {id}",
-      msgText: "상품 #{n} 문의합니다."
+      tiktokCopyBtn: "상품 #{n} 주문 문구 복사",
+      tiktokCopiedBtn: "✓ 복사 완료! 채팅에 붙여넣으세요",
+      tiktokGuide: "FB 페이지 검색: {page} 또는 틱톡 메시지로 문의",
+      msgText: "상품 #{n} 문의합니다.\n색상 / 사이즈 : "
     },
     en: {
       label: "EN",
@@ -41,7 +48,10 @@ window.LOOKBOOK_CONFIG = {
       itemTitle: "Item #{n}",
       fbBtn: "Inquire via Facebook",
       fbHint: "Connected ID: {id}",
-      msgText: "Hi! I'd like to inquire about Item #{n}."
+      tiktokCopyBtn: "Copy Order Text for #{n}",
+      tiktokCopiedBtn: "✓ Copied! Paste in chat",
+      tiktokGuide: "Search FB Page: {page} or DM on TikTok",
+      msgText: "Hi! Interested in Item #{n}.\nColor / Size : "
     }
   }
 };
