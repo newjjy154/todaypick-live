@@ -646,7 +646,7 @@
   <div class="modal" id="modal">
     <div class="modal-box">
       <div class="modal-top">
-        <span class="title" id="modalTitle">1.1</span>
+        <span class="title" id="modalTitle">A1</span>
         <button type="button" class="close-btn" id="closeBtn" aria-label="Close">&times;</button>
       </div>
       <div class="stage-view main-view" id="mainView">
@@ -694,7 +694,6 @@
 
     const params = new URLSearchParams(window.location.search);
 
-    // 시스템 언어 자동 감지 (태국어/한국어/영어 매칭, 그 외 언어는 무조건 영어)
     function detectInitialLanguage() {
       const paramLang = (params.get("lang") || "").trim().toLowerCase();
       if (paramLang && LANGUAGES[paramLang]) {
@@ -712,14 +711,12 @@
       if (baseCode === "ko" && LANGUAGES.ko) return "ko";
       if (baseCode === "en" && LANGUAGES.en) return "en";
 
-      // 태국어·한국어·영어 외의 다른 시스템 언어는 무조건 영어
       return LANGUAGES.en ? "en" : (langCodes[0] || "en");
     }
 
     let currentLang = detectInitialLanguage();
     let currentCatId = CATEGORIES[0].id;
 
-    // 테마 관리 (시스템 설정 기본 추적 + 수동 전환 저장)
     const THEME_STORAGE_KEY = "todaypick_lookbook_theme";
     const themeToggleBtn = document.getElementById("themeToggleBtn");
     const systemDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -1305,7 +1302,12 @@
 
     function formatDisplayCode(prefix, num) {
       const cleanPrefix = (prefix !== undefined && prefix !== null) ? String(prefix).trim() : "";
-      return cleanPrefix ? `${cleanPrefix}.${num}` : String(num);
+      return cleanPrefix ? `${cleanPrefix}${num}` : String(num);
+    }
+
+    function formatFileStem(prefix, num) {
+      const cleanPrefix = (prefix !== undefined && prefix !== null) ? String(prefix).trim() : "";
+      return cleanPrefix ? `${cleanPrefix}${num}` : String(num);
     }
 
     async function loadFolderItems(folder, prefix = "") {
@@ -1319,10 +1321,13 @@
       const checks = [];
 
       for (let i = 1; i <= maxItems; i++) {
-        const rawSrc = `${baseDir}/${i}_1.${ext}`;
+        const stem = formatFileStem(cleanPrefix, i);
+        const rawSrc = `${baseDir}/${stem}_1.${ext}`;
         const code = formatDisplayCode(cleanPrefix, i);
         checks.push(
-          checkImage(rawSrc).then((okSrc) => (okSrc ? { num: i, code, src: okSrc, baseDir } : null))
+          checkImage(rawSrc).then((okSrc) => (
+            okSrc ? { num: i, prefix: cleanPrefix, stem, code, src: okSrc, baseDir } : null
+          ))
         );
       }
       const items = (await Promise.all(checks)).filter(Boolean);
@@ -1389,7 +1394,8 @@
     }
 
     async function openModal(item) {
-      const { num, code, src: firstSrc, baseDir = "./img" } = item;
+      const { num, prefix = "", stem, code, src: firstSrc, baseDir = "./img" } = item;
+      const resolvedStem = stem || formatFileStem(prefix, num);
       currentModalCode = code;
       isCopiedState = false;
       closeFullscreenImage();
@@ -1408,7 +1414,7 @@
       const ext = APP_CFG.EXT || "jpg";
       const subChecks = [];
       for (let s = 2; s <= maxSub; s++) {
-        subChecks.push(checkImage(`${baseDir}/${num}_${s}.${ext}`));
+        subChecks.push(checkImage(`${baseDir}/${resolvedStem}_${s}.${ext}`));
       }
       const validSubs = (await Promise.all(subChecks)).filter(Boolean);
 

@@ -9,8 +9,8 @@ window.LOOKBOOK_CONFIG = {
   // 기본값은 false로 두고, index.html에서 틱톡 제외 환경일 때만 true로 적용
   USE_MESSENGER: false,
 
-  // 메뉴 배열: prefix("1", "2", "3"...)를 넣으면 화면/주문문구에 "1.1", "2.1", "3.1" 형태로 표시됨
-  // 실제 폴더 안 이미지 파일명은 기존처럼 1_1.jpg, 2_1.jpg 그대로 사용
+  // 메뉴 배열: prefix("A", "B", "C"...)를 넣으면 화면/주문문구에 "A1", "A2", "B1", "C1" 형태로 표시됨
+  // 폴더 안 이미지 파일명은 A1_1.jpg, A1_2.jpg, B1_1.jpg, C1_1.jpg 형태로 사용
   CATEGORIES: [
     {
       id: "all",
@@ -24,8 +24,8 @@ window.LOOKBOOK_CONFIG = {
     },
     {
       id: "img_1_short",
-      folder: "img_1_숏드레스",
-      prefix: "1",
+      folder: "A_숏드레스",
+      prefix: "A",
       label: {
         th: "เดรสสั้น",
         en: "Short Dress",
@@ -34,8 +34,8 @@ window.LOOKBOOK_CONFIG = {
     },
     {
       id: "img_2_long",
-      folder: "img_2_롱드레스",
-      prefix: "2",
+      folder: "B_롱드레스",
+      prefix: "B",
       label: {
         th: "เดรสยาว",
         en: "Long Dress",
@@ -44,8 +44,8 @@ window.LOOKBOOK_CONFIG = {
     },
     {
       id: "img_3_set_top",
-      folder: "img_3_투피스탑",
-      prefix: "3",
+      folder: "C_투피스탑",
+      prefix: "C",
       label: {
         th: "เซ็ต & เสื้อ",
         en: "Set & Tops",
