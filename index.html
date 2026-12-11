@@ -11,14 +11,19 @@
       --stage-bg: #0a0c0f;
       --text: #f3f4f6;
       --sub: #9ca3af;
-      --accent: #1877f2;
-      --accent-hover: #1464d0;
+      --accent: #f3f4f6;
+      --accent-hover: #ffffff;
+      --accent-text: #111318;
+      --cta-bg: #3b82f6;
+      --cta-hover: #60a5fa;
+      --cta-text: #ffffff;
+      --btn-press-active: rgba(255, 255, 255, 0.28);
       --success: #10b981;
       --border: #2a2f3a;
       --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
       --hint-bg: rgba(255, 255, 255, 0.04);
       --pill-bg: rgba(255, 255, 255, 0.08);
-      --hl-fb: #60a5fa;
+      --hl-fb: #93c5fd;
       --hl-tt: #34d399;
       color-scheme: dark;
     }
@@ -30,14 +35,19 @@
         --stage-bg: #f1f2f5;
         --text: #141416;
         --sub: #5c606a;
-        --accent: #1668dc;
-        --accent-hover: #1152b0;
+        --accent: #2b2d31;
+        --accent-hover: #1c1e21;
+        --accent-text: #ffffff;
+        --cta-bg: #5b9bf8;
+        --cta-hover: #4489f2;
+        --cta-text: #ffffff;
+        --btn-press-active: rgba(255, 255, 255, 0.28);
         --success: #0d9468;
         --border: rgba(20, 20, 22, 0.09);
         --card-shadow: 0 10px 30px rgba(20, 20, 22, 0.08);
         --hint-bg: #f6f7f9;
         --pill-bg: rgba(20, 20, 22, 0.05);
-        --hl-fb: #1558b0;
+        --hl-fb: #2563eb;
         --hl-tt: #0b7a57;
         color-scheme: light;
       }
@@ -49,16 +59,44 @@
       --stage-bg: #f1f2f5;
       --text: #141416;
       --sub: #5c606a;
-      --accent: #1668dc;
-      --accent-hover: #1152b0;
+      --accent: #2b2d31;
+      --accent-hover: #1c1e21;
+      --accent-text: #ffffff;
+      --cta-bg: #5b9bf8;
+      --cta-hover: #4489f2;
+      --cta-text: #ffffff;
+      --btn-press-active: rgba(255, 255, 255, 0.28);
       --success: #0d9468;
       --border: rgba(20, 20, 22, 0.09);
       --card-shadow: 0 10px 30px rgba(20, 20, 22, 0.08);
       --hint-bg: #f6f7f9;
       --pill-bg: rgba(20, 20, 22, 0.05);
-      --hl-fb: #1558b0;
+      --hl-fb: #2563eb;
       --hl-tt: #0b7a57;
       color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0f1115;
+      --card: #181b22;
+      --stage-bg: #0a0c0f;
+      --text: #f3f4f6;
+      --sub: #9ca3af;
+      --accent: #f3f4f6;
+      --accent-hover: #ffffff;
+      --accent-text: #111318;
+      --cta-bg: #3b82f6;
+      --cta-hover: #60a5fa;
+      --cta-text: #ffffff;
+      --btn-press-active: rgba(255, 255, 255, 0.28);
+      --success: #10b981;
+      --border: #2a2f3a;
+      --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --hint-bg: rgba(255, 255, 255, 0.04);
+      --pill-bg: rgba(255, 255, 255, 0.08);
+      --hl-fb: #93c5fd;
+      --hl-tt: #34d399;
+      color-scheme: dark;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -156,7 +194,7 @@
     }
     .lang-btn.active {
       background: var(--accent);
-      color: #fff;
+      color: var(--accent-text);
     }
     .grid {
       max-width: 960px;
@@ -267,7 +305,7 @@
     .expand-btn:active {
       background: var(--accent);
       border-color: var(--accent);
-      color: #fff;
+      color: var(--accent-text);
     }
     .close-btn {
       background: none;
@@ -352,7 +390,7 @@
       touch-action: manipulation;
     }
     .zoom-btn:active {
-      background: var(--accent);
+      background: var(--btn-press-active);
     }
     .zoom-btn:disabled {
       opacity: 0.35;
@@ -401,8 +439,8 @@
       gap: 8px;
       width: 100%;
       padding: 13px 16px;
-      background: var(--accent);
-      color: #fff;
+      background: var(--cta-bg);
+      color: var(--cta-text);
       text-decoration: none;
       font-size: 14px;
       font-weight: 700;
@@ -414,11 +452,11 @@
       transition: background 0.15s ease;
     }
     .action-btn:hover {
-      background: var(--accent-hover);
+      background: var(--cta-hover);
     }
     .action-btn.copied {
       background: var(--success);
-      color: #fff;
+      color: #ffffff;
     }
     .action-btn:active { opacity: 0.9; }
     .sub-hint {
@@ -482,7 +520,7 @@
       touch-action: manipulation;
     }
     .fs-shrink-btn:active {
-      background: var(--accent);
+      background: var(--btn-press-active);
     }
     .fs-close-btn {
       position: fixed;
