@@ -23,6 +23,10 @@
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans Thai", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
       padding: 16px 12px 48px;
     }
+    body.modal-open {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
     header {
       max-width: 960px;
       margin: 0 auto 16px;
@@ -138,6 +142,7 @@
       justify-content: center;
       z-index: 100;
       padding: 14px;
+      overscroll-behavior: none;
     }
     .modal.open { display: flex; }
     .modal-box {
@@ -168,11 +173,8 @@
       cursor: pointer;
       padding: 2px 6px;
     }
-    .main-view {
+    .stage-view {
       position: relative;
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      max-height: 55vh;
       background: #0a0c0f;
       display: flex;
       align-items: center;
@@ -181,8 +183,18 @@
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      cursor: grab;
     }
-    .main-view img {
+    .stage-view.dragging {
+      cursor: grabbing;
+    }
+    .main-view {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 55vh;
+    }
+    .stage-view img {
       width: 100%;
       height: 100%;
       object-fit: contain;
@@ -190,6 +202,9 @@
       will-change: transform;
       -webkit-user-drag: none;
       pointer-events: none;
+    }
+    .stage-view img.smooth {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .zoom-controls {
       position: absolute;
@@ -199,37 +214,43 @@
       display: flex;
       align-items: center;
       gap: 4px;
-      background: rgba(15, 17, 21, 0.82);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 17, 21, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 999px;
       padding: 4px 6px;
       backdrop-filter: blur(6px);
     }
     .zoom-btn {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       border: none;
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.12);
       color: #fff;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
       line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      touch-action: manipulation;
     }
     .zoom-btn:active {
       background: var(--accent);
     }
+    .zoom-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
     .zoom-label {
-      min-width: 42px;
+      min-width: 44px;
       text-align: center;
       font-size: 11px;
       font-weight: 700;
       color: #e5e7eb;
       cursor: pointer;
+      touch-action: manipulation;
     }
     .thumbs {
       display: none;
@@ -300,6 +321,47 @@
       color: var(--hl-tt);
       font-weight: 700;
     }
+
+    /* 전체화면 이미지 전용 뷰어 */
+    .fullscreen-viewer {
+      position: fixed;
+      inset: 0;
+      background: #050608;
+      display: none;
+      z-index: 200;
+      overscroll-behavior: none;
+    }
+    .fullscreen-viewer.open {
+      display: block;
+    }
+    .fs-stage {
+      width: 100%;
+      height: 100%;
+      max-height: 100vh;
+      aspect-ratio: auto;
+      border-radius: 0;
+      background: #050608;
+    }
+    .fs-close-btn {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 210;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 17, 21, 0.85);
+      color: #fff;
+      font-size: 22px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      touch-action: manipulation;
+    }
   </style>
 </head>
 <body>
@@ -322,12 +384,12 @@
         <span class="title" id="modalTitle">#1</span>
         <button class="close-btn" id="closeBtn" aria-label="Close">&times;</button>
       </div>
-      <div class="main-view" id="mainView">
+      <div class="stage-view main-view" id="mainView">
         <img id="modalMainImg" src="" alt="Product detail" />
-        <div class="zoom-controls" id="zoomControls">
-          <button type="button" class="zoom-btn" id="zoomOutBtn" aria-label="Zoom out">&minus;</button>
-          <span class="zoom-label" id="zoomLabel" title="Reset zoom">100%</span>
-          <button type="button" class="zoom-btn" id="zoomInBtn" aria-label="Zoom in">+</button>
+        <div class="zoom-controls" id="modalZoomControls">
+          <button type="button" class="zoom-btn" id="modalZoomOutBtn" aria-label="Zoom out">&minus;</button>
+          <span class="zoom-label" id="modalZoomLabel" title="Reset zoom">100%</span>
+          <button type="button" class="zoom-btn" id="modalZoomInBtn" aria-label="Zoom in">+</button>
         </div>
       </div>
       <div class="thumbs" id="thumbList"></div>
@@ -336,6 +398,19 @@
           สอบถามผ่าน Facebook
         </a>
         <div class="sub-hint" id="subHintText"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 전체화면 이미지만 확대 보기 -->
+  <div class="fullscreen-viewer" id="fullscreenViewer" aria-hidden="true">
+    <button type="button" class="fs-close-btn" id="fsCloseBtn" aria-label="Close fullscreen">&times;</button>
+    <div class="stage-view fs-stage" id="fsStage">
+      <img id="fsImg" src="" alt="Fullscreen product" />
+      <div class="zoom-controls" id="fsZoomControls">
+        <button type="button" class="zoom-btn" id="fsZoomOutBtn" aria-label="Zoom out">&minus;</button>
+        <span class="zoom-label" id="fsZoomLabel" title="Reset zoom">100%</span>
+        <button type="button" class="zoom-btn" id="fsZoomInBtn" aria-label="Zoom in">+</button>
       </div>
     </div>
   </div>
@@ -373,22 +448,9 @@
     let currentModalNum = null;
     let isCopiedState = false;
 
-    // 확대/이동 상태
     const MIN_SCALE = 1;
-    const MAX_SCALE = 3;
+    const MAX_SCALE = 4;
     const ZOOM_STEP = 0.5;
-    let scale = 1;
-    let panX = 0;
-    let panY = 0;
-
-    // 터치/포인터 제스처 상태
-    const activePointers = new Map();
-    let pinchStartDist = 0;
-    let pinchStartScale = 1;
-    let panStartX = 0;
-    let panStartY = 0;
-    let pointerStartX = 0;
-    let pointerStartY = 0;
 
     function getActiveFbId() {
       const queryFb = params.get("fb");
@@ -467,6 +529,351 @@
       }
     }
 
+    function sanitizeNumber(val, fallback) {
+      return Number.isFinite(val) ? val : fallback;
+    }
+
+    // 확대·드래그·핀치·더블탭·단일탭 컨트롤러 생성기
+    function createZoomController({ container, img, controls, zoomInBtn, zoomOutBtn, zoomLabel, onSingleTap }) {
+      const state = {
+        scale: 1,
+        panX: 0,
+        panY: 0,
+        gestureMode: "none", // "none" | "pan" | "pinch"
+        touchStartX: 0,
+        touchStartY: 0,
+        panStartX: 0,
+        panStartY: 0,
+        pinchStartDist: 0,
+        pinchStartScale: 1,
+        pinchStartMidX: 0,
+        pinchStartMidY: 0,
+        pinchStartPanX: 0,
+        pinchStartPanY: 0,
+        movedDuringTouch: false,
+        multiTouchOccurred: false,
+        lastTapTime: 0,
+        lastTapX: 0,
+        lastTapY: 0,
+        singleTapTimer: null,
+        isMouseDragging: false,
+        mouseMoved: false,
+        mouseStartX: 0,
+        mouseStartY: 0,
+        mousePanStartX: 0,
+        mousePanStartY: 0
+      };
+
+      function getDisplayedImageSize() {
+        const vw = container.clientWidth || 1;
+        const vh = container.clientHeight || 1;
+        const nw = img.naturalWidth || vw;
+        const nh = img.naturalHeight || vh;
+        const ratio = Math.min(vw / nw, vh / nh);
+        return {
+          viewW: vw,
+          viewH: vh,
+          imgW: nw * ratio,
+          imgH: nh * ratio
+        };
+      }
+
+      function clampPan() {
+        state.scale = sanitizeNumber(state.scale, 1);
+        state.panX = sanitizeNumber(state.panX, 0);
+        state.panY = sanitizeNumber(state.panY, 0);
+
+        if (state.scale <= 1.001) {
+          state.scale = 1;
+          state.panX = 0;
+          state.panY = 0;
+          return;
+        }
+
+        const { viewW, viewH, imgW, imgH } = getDisplayedImageSize();
+        const maxX = Math.max(0, (imgW * state.scale - viewW) / 2);
+        const maxY = Math.max(0, (imgH * state.scale - viewH) / 2);
+
+        if (state.panX > maxX) state.panX = maxX;
+        if (state.panX < -maxX) state.panX = -maxX;
+        if (state.panY > maxY) state.panY = maxY;
+        if (state.panY < -maxY) state.panY = -maxY;
+      }
+
+      function applyTransform(smooth = false) {
+        clampPan();
+        img.classList.toggle("smooth", smooth);
+        img.style.transform = `translate3d(${state.panX.toFixed(2)}px, ${state.panY.toFixed(2)}px, 0) scale(${state.scale.toFixed(4)})`;
+        zoomLabel.textContent = `${Math.round(state.scale * 100)}%`;
+        zoomOutBtn.disabled = state.scale <= MIN_SCALE + 0.01;
+        zoomInBtn.disabled = state.scale >= MAX_SCALE - 0.01;
+      }
+
+      function setZoom(nextScale, smooth = true) {
+        const safeNext = sanitizeNumber(nextScale, 1);
+        state.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, safeNext));
+        if (state.scale <= 1.01) {
+          state.scale = 1;
+          state.panX = 0;
+          state.panY = 0;
+        }
+        applyTransform(smooth);
+      }
+
+      function reset(smooth = false) {
+        if (state.singleTapTimer) {
+          clearTimeout(state.singleTapTimer);
+          state.singleTapTimer = null;
+        }
+        state.scale = 1;
+        state.panX = 0;
+        state.panY = 0;
+        state.gestureMode = "none";
+        state.pinchStartDist = 0;
+        state.movedDuringTouch = false;
+        state.multiTouchOccurred = false;
+        state.isMouseDragging = false;
+        state.mouseMoved = false;
+        container.classList.remove("dragging");
+        applyTransform(smooth);
+      }
+
+      function getTouchesDistance(t1, t2) {
+        return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      }
+
+      function getTouchesMidpoint(t1, t2) {
+        const rect = container.getBoundingClientRect();
+        return {
+          x: (t1.clientX + t2.clientX) / 2 - (rect.left + rect.width / 2),
+          y: (t1.clientY + t2.clientY) / 2 - (rect.top + rect.height / 2)
+        };
+      }
+
+      controls.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+      controls.addEventListener("touchmove", (e) => e.stopPropagation(), { passive: true });
+      controls.addEventListener("mousedown", (e) => e.stopPropagation());
+
+      zoomInBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setZoom(state.scale + ZOOM_STEP, true);
+      });
+
+      zoomOutBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setZoom(state.scale - ZOOM_STEP, true);
+      });
+
+      zoomLabel.addEventListener("click", (e) => {
+        e.stopPropagation();
+        reset(true);
+      });
+
+      container.addEventListener("touchstart", (e) => {
+        if (e.target.closest(".zoom-controls")) return;
+        if (e.cancelable) e.preventDefault();
+        img.classList.remove("smooth");
+
+        const count = e.touches.length;
+        if (count === 1) {
+          const t = e.touches[0];
+          state.movedDuringTouch = false;
+          state.multiTouchOccurred = false;
+          state.gestureMode = "pan";
+          state.touchStartX = t.clientX;
+          state.touchStartY = t.clientY;
+          state.panStartX = state.panX;
+          state.panStartY = state.panY;
+        } else if (count >= 2) {
+          if (state.singleTapTimer) {
+            clearTimeout(state.singleTapTimer);
+            state.singleTapTimer = null;
+          }
+          state.multiTouchOccurred = true;
+          state.movedDuringTouch = true;
+          const t1 = e.touches[0];
+          const t2 = e.touches[1];
+          const dist = getTouchesDistance(t1, t2);
+          state.pinchStartDist = Math.max(dist, 12);
+          state.pinchStartScale = state.scale;
+          const mid = getTouchesMidpoint(t1, t2);
+          state.pinchStartMidX = mid.x;
+          state.pinchStartMidY = mid.y;
+          state.pinchStartPanX = state.panX;
+          state.pinchStartPanY = state.panY;
+          state.gestureMode = "pinch";
+        }
+      }, { passive: false });
+
+      container.addEventListener("touchmove", (e) => {
+        if (e.target.closest(".zoom-controls")) return;
+        if (e.cancelable) e.preventDefault();
+
+        const count = e.touches.length;
+        if (count === 1 && state.gestureMode === "pan") {
+          const t = e.touches[0];
+          const dx = t.clientX - state.touchStartX;
+          const dy = t.clientY - state.touchStartY;
+          if (Math.hypot(dx, dy) > 8) {
+            state.movedDuringTouch = true;
+          }
+          if (state.scale > 1.01) {
+            state.panX = state.panStartX + dx;
+            state.panY = state.panStartY + dy;
+            applyTransform(false);
+          }
+        } else if (count >= 2) {
+          state.multiTouchOccurred = true;
+          state.movedDuringTouch = true;
+          const t1 = e.touches[0];
+          const t2 = e.touches[1];
+          const currentDist = getTouchesDistance(t1, t2);
+
+          if (state.gestureMode !== "pinch" || state.pinchStartDist < 12) {
+            state.pinchStartDist = Math.max(currentDist, 12);
+            state.pinchStartScale = state.scale;
+            const midInit = getTouchesMidpoint(t1, t2);
+            state.pinchStartMidX = midInit.x;
+            state.pinchStartMidY = midInit.y;
+            state.pinchStartPanX = state.panX;
+            state.pinchStartPanY = state.panY;
+            state.gestureMode = "pinch";
+            return;
+          }
+
+          const rawRatio = currentDist / state.pinchStartDist;
+          const safeRatio = Math.max(0.35, Math.min(3.0, rawRatio));
+          const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, state.pinchStartScale * safeRatio));
+          const scaleFactor = nextScale / state.pinchStartScale;
+
+          const currentMid = getTouchesMidpoint(t1, t2);
+          state.panX = currentMid.x - (state.pinchStartMidX - state.pinchStartPanX) * scaleFactor;
+          state.panY = currentMid.y - (state.pinchStartMidY - state.pinchStartPanY) * scaleFactor;
+          state.scale = nextScale;
+
+          applyTransform(false);
+        }
+      }, { passive: false });
+
+      container.addEventListener("touchend", (e) => {
+        if (e.target.closest(".zoom-controls")) return;
+        const count = e.touches.length;
+
+        if (count === 0) {
+          const wasTap = !state.movedDuringTouch && !state.multiTouchOccurred && e.changedTouches.length > 0;
+          const lastPt = e.changedTouches[0];
+          state.gestureMode = "none";
+          state.pinchStartDist = 0;
+
+          if (state.scale <= 1.03) {
+            reset(true);
+          } else {
+            applyTransform(true);
+          }
+
+          if (wasTap && lastPt) {
+            const now = Date.now();
+            const tapDist = Math.hypot(lastPt.clientX - state.lastTapX, lastPt.clientY - state.lastTapY);
+
+            if (now - state.lastTapTime < 280 && tapDist < 30) {
+              if (state.singleTapTimer) {
+                clearTimeout(state.singleTapTimer);
+                state.singleTapTimer = null;
+              }
+              state.lastTapTime = 0;
+              if (state.scale > 1.05) {
+                reset(true);
+              } else {
+                const rect = container.getBoundingClientRect();
+                const tapOffsetX = lastPt.clientX - (rect.left + rect.width / 2);
+                const tapOffsetY = lastPt.clientY - (rect.top + rect.height / 2);
+                state.scale = 2;
+                state.panX = -tapOffsetX;
+                state.panY = -tapOffsetY;
+                applyTransform(true);
+              }
+            } else {
+              state.lastTapTime = now;
+              state.lastTapX = lastPt.clientX;
+              state.lastTapY = lastPt.clientY;
+
+              if (typeof onSingleTap === "function") {
+                state.singleTapTimer = setTimeout(() => {
+                  state.singleTapTimer = null;
+                  onSingleTap();
+                }, 260);
+              }
+            }
+          }
+        } else if (count === 1) {
+          const t = e.touches[0];
+          state.gestureMode = "pan";
+          state.touchStartX = t.clientX;
+          state.touchStartY = t.clientY;
+          state.panStartX = state.panX;
+          state.panStartY = state.panY;
+          state.pinchStartDist = 0;
+        }
+      }, { passive: true });
+
+      container.addEventListener("touchcancel", () => {
+        state.gestureMode = "none";
+        state.pinchStartDist = 0;
+        if (state.scale <= 1.03) reset(true);
+      }, { passive: true });
+
+      // PC 마우스 드래그 & 클릭/더블클릭
+      container.addEventListener("mousedown", (e) => {
+        if (e.button !== 0 || e.target.closest(".zoom-controls")) return;
+        e.preventDefault();
+        state.isMouseDragging = true;
+        state.mouseMoved = false;
+        state.mouseStartX = e.clientX;
+        state.mouseStartY = e.clientY;
+        state.mousePanStartX = state.panX;
+        state.mousePanStartY = state.panY;
+        if (state.scale > 1.01) {
+          container.classList.add("dragging");
+          img.classList.remove("smooth");
+        }
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!state.isMouseDragging) return;
+        const dx = e.clientX - state.mouseStartX;
+        const dy = e.clientY - state.mouseStartY;
+        if (Math.hypot(dx, dy) > 6) {
+          state.mouseMoved = true;
+        }
+        if (state.scale > 1.01) {
+          state.panX = state.mousePanStartX + dx;
+          state.panY = state.mousePanStartY + dy;
+          applyTransform(false);
+        }
+      });
+
+      window.addEventListener("mouseup", (e) => {
+        if (!state.isMouseDragging) return;
+        const wasClick = !state.mouseMoved;
+        state.isMouseDragging = false;
+        container.classList.remove("dragging");
+        if (state.scale > 1.01) {
+          applyTransform(true);
+        }
+        if (wasClick && typeof onSingleTap === "function") {
+          onSingleTap();
+        }
+      });
+
+      container.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.25 : -0.25;
+        setZoom(state.scale + delta, false);
+      }, { passive: false });
+
+      return { setZoom, reset };
+    }
+
     const pageTitle = document.getElementById("pageTitle");
     const langSwitch = document.getElementById("langSwitch");
     const grid = document.getElementById("grid");
@@ -476,137 +883,63 @@
     const modalTitle = document.getElementById("modalTitle");
     const mainView = document.getElementById("mainView");
     const modalMainImg = document.getElementById("modalMainImg");
-    const zoomControls = document.getElementById("zoomControls");
-    const zoomOutBtn = document.getElementById("zoomOutBtn");
-    const zoomInBtn = document.getElementById("zoomInBtn");
-    const zoomLabel = document.getElementById("zoomLabel");
+    const modalZoomControls = document.getElementById("modalZoomControls");
+    const modalZoomOutBtn = document.getElementById("modalZoomOutBtn");
+    const modalZoomInBtn = document.getElementById("modalZoomInBtn");
+    const modalZoomLabel = document.getElementById("modalZoomLabel");
     const thumbList = document.getElementById("thumbList");
     const actionBtn = document.getElementById("actionBtn");
     const subHintText = document.getElementById("subHintText");
     const closeBtn = document.getElementById("closeBtn");
 
-    function clampPan() {
-      if (scale <= 1) {
-        panX = 0;
-        panY = 0;
-        return;
-      }
-      const rect = mainView.getBoundingClientRect();
-      const maxX = (rect.width * (scale - 1)) / 2;
-      const maxY = (rect.height * (scale - 1)) / 2;
-      if (panX > maxX) panX = maxX;
-      if (panX < -maxX) panX = -maxX;
-      if (panY > maxY) panY = maxY;
-      if (panY < -maxY) panY = -maxY;
+    const fullscreenViewer = document.getElementById("fullscreenViewer");
+    const fsCloseBtn = document.getElementById("fsCloseBtn");
+    const fsStage = document.getElementById("fsStage");
+    const fsImg = document.getElementById("fsImg");
+    const fsZoomControls = document.getElementById("fsZoomControls");
+    const fsZoomOutBtn = document.getElementById("fsZoomOutBtn");
+    const fsZoomInBtn = document.getElementById("fsZoomInBtn");
+    const fsZoomLabel = document.getElementById("fsZoomLabel");
+
+    const fsZoom = createZoomController({
+      container: fsStage,
+      img: fsImg,
+      controls: fsZoomControls,
+      zoomInBtn: fsZoomInBtn,
+      zoomOutBtn: fsZoomOutBtn,
+      zoomLabel: fsZoomLabel,
+      onSingleTap: null
+    });
+
+    function openFullscreenImage() {
+      const currentSrc = modalMainImg.getAttribute("src");
+      if (!currentSrc) return;
+      fsZoom.reset(false);
+      fsImg.src = currentSrc;
+      fullscreenViewer.classList.add("open");
+      fullscreenViewer.setAttribute("aria-hidden", "false");
     }
 
-    function applyTransform() {
-      clampPan();
-      modalMainImg.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
-      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    function closeFullscreenImage() {
+      fullscreenViewer.classList.remove("open");
+      fullscreenViewer.setAttribute("aria-hidden", "true");
+      fsZoom.reset(false);
     }
 
-    function setZoom(nextScale) {
-      const clamped = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Number(nextScale.toFixed(2))));
-      scale = clamped;
-      if (scale === 1) {
-        panX = 0;
-        panY = 0;
-      }
-      applyTransform();
-    }
+    const modalZoom = createZoomController({
+      container: mainView,
+      img: modalMainImg,
+      controls: modalZoomControls,
+      zoomInBtn: modalZoomInBtn,
+      zoomOutBtn: modalZoomOutBtn,
+      zoomLabel: modalZoomLabel,
+      onSingleTap: openFullscreenImage
+    });
 
-    function resetZoom() {
-      scale = 1;
-      panX = 0;
-      panY = 0;
-      activePointers.clear();
-      pinchStartDist = 0;
-      applyTransform();
-    }
-
-    function getTouchDistance(p1, p2) {
-      const dx = p1.x - p2.x;
-      const dy = p1.y - p2.y;
-      return Math.hypot(dx, dy);
-    }
-
-    zoomInBtn.addEventListener("click", (e) => {
+    fsCloseBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      setZoom(scale + ZOOM_STEP);
+      closeFullscreenImage();
     });
-
-    zoomOutBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      setZoom(scale - ZOOM_STEP);
-    });
-
-    zoomLabel.addEventListener("click", (e) => {
-      e.stopPropagation();
-      resetZoom();
-    });
-
-    zoomControls.addEventListener("pointerdown", (e) => {
-      e.stopPropagation();
-    });
-
-    mainView.addEventListener("pointerdown", (e) => {
-      if (e.target.closest(".zoom-controls")) return;
-      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-      if (activePointers.size === 2) {
-        const pts = Array.from(activePointers.values());
-        pinchStartDist = getTouchDistance(pts[0], pts[1]);
-        pinchStartScale = scale;
-      } else if (activePointers.size === 1) {
-        pointerStartX = e.clientX;
-        pointerStartY = e.clientY;
-        panStartX = panX;
-        panStartY = panY;
-      }
-    });
-
-    mainView.addEventListener("pointermove", (e) => {
-      if (!activePointers.has(e.pointerId)) return;
-      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-      if (activePointers.size === 2 && pinchStartDist > 0) {
-        const pts = Array.from(activePointers.values());
-        const currentDist = getTouchDistance(pts[0], pts[1]);
-        const nextScale = pinchStartScale * (currentDist / pinchStartDist);
-        setZoom(nextScale);
-      } else if (activePointers.size === 1 && scale > 1) {
-        const dx = e.clientX - pointerStartX;
-        const dy = e.clientY - pointerStartY;
-        panX = panStartX + dx;
-        panY = panStartY + dy;
-        applyTransform();
-      }
-    });
-
-    function handlePointerEnd(e) {
-      activePointers.delete(e.pointerId);
-      if (activePointers.size < 2) {
-        pinchStartDist = 0;
-      }
-      if (activePointers.size === 1) {
-        const remaining = Array.from(activePointers.values())[0];
-        pointerStartX = remaining.x;
-        pointerStartY = remaining.y;
-        panStartX = panX;
-        panStartY = panY;
-      }
-    }
-
-    mainView.addEventListener("pointerup", handlePointerEnd);
-    mainView.addEventListener("pointercancel", handlePointerEnd);
-
-    // PC 마우스 휠 확대/축소 지원
-    mainView.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.25 : -0.25;
-      setZoom(scale + delta);
-    }, { passive: false });
 
     function syncModalUI() {
       if (currentModalNum === null) return;
@@ -746,7 +1079,8 @@
     async function openModal(num, firstSrc) {
       currentModalNum = num;
       isCopiedState = false;
-      resetZoom();
+      closeFullscreenImage();
+      modalZoom.reset(false);
 
       modalMainImg.src = firstSrc;
       thumbList.innerHTML = "";
@@ -754,6 +1088,7 @@
       syncModalUI();
 
       modal.classList.add("open");
+      document.body.classList.add("modal-open");
 
       const maxSub = APP_CFG.MAX_SUB_IMAGES || 6;
       const ext = APP_CFG.EXT || "jpg";
@@ -770,7 +1105,7 @@
           thumb.src = src;
           if (idx === 0) thumb.classList.add("active");
           thumb.addEventListener("click", () => {
-            resetZoom();
+            modalZoom.reset(false);
             modalMainImg.src = src;
             thumbList.querySelectorAll("img").forEach((el) => el.classList.remove("active"));
             thumb.classList.add("active");
@@ -782,10 +1117,12 @@
     }
 
     function closeModal() {
+      closeFullscreenImage();
       modal.classList.remove("open");
+      document.body.classList.remove("modal-open");
       currentModalNum = null;
       isCopiedState = false;
-      resetZoom();
+      modalZoom.reset(false);
     }
 
     closeBtn.addEventListener("click", closeModal);
