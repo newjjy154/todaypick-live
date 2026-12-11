@@ -160,18 +160,43 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 16px;
+      padding: 10px 14px;
       border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .modal-top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .modal-top .title { font-size: 16px; font-weight: 700; }
+    .expand-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .expand-btn:active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
     .close-btn {
       background: none;
       border: none;
       color: var(--sub);
-      font-size: 22px;
+      font-size: 24px;
       line-height: 1;
       cursor: pointer;
       padding: 2px 6px;
+      touch-action: manipulation;
     }
     .stage-view {
       position: relative;
@@ -184,7 +209,7 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
-      cursor: pointer;
+      cursor: default;
     }
     .stage-view.zoomed {
       cursor: grab;
@@ -345,6 +370,29 @@
       border-radius: 0;
       background: #050608;
     }
+    .fs-shrink-btn {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 210;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 17, 21, 0.88);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      touch-action: manipulation;
+    }
+    .fs-shrink-btn:active {
+      background: var(--accent);
+    }
     .fs-close-btn {
       position: fixed;
       top: 14px;
@@ -384,8 +432,11 @@
   <div class="modal" id="modal">
     <div class="modal-box">
       <div class="modal-top">
-        <span class="title" id="modalTitle">#1</span>
-        <button class="close-btn" id="closeBtn" aria-label="Close">&times;</button>
+        <div class="modal-top-left">
+          <span class="title" id="modalTitle">#1</span>
+          <button type="button" class="expand-btn" id="expandBtn" aria-label="Expand image">⛶</button>
+        </div>
+        <button type="button" class="close-btn" id="closeBtn" aria-label="Close">&times;</button>
       </div>
       <div class="stage-view main-view" id="mainView">
         <img id="modalMainImg" src="" alt="Product detail" />
@@ -407,6 +458,7 @@
 
   <!-- 전체화면 이미지만 확대 보기 -->
   <div class="fullscreen-viewer" id="fullscreenViewer" aria-hidden="true">
+    <button type="button" class="fs-shrink-btn" id="fsShrinkBtn" aria-label="Back to detail">↙</button>
     <button type="button" class="fs-close-btn" id="fsCloseBtn" aria-label="Close fullscreen">&times;</button>
     <div class="stage-view fs-stage" id="fsStage">
       <img id="fsImg" src="" alt="Fullscreen product" />
@@ -533,13 +585,12 @@
     }
 
     // 버튼 전용 확대 + 한 손가락 상하좌우 스와이프 이동 컨트롤러
-    function createButtonZoomPanController({ container, img, controls, zoomInBtn, zoomOutBtn, zoomLabel, onTap }) {
+    function createButtonZoomPanController({ container, img, controls, zoomInBtn, zoomOutBtn, zoomLabel }) {
       const state = {
         scale: 1,
         panX: 0,
         panY: 0,
         isDragging: false,
-        hasMoved: false,
         startX: 0,
         startY: 0,
         panStartX: 0,
@@ -603,7 +654,6 @@
         state.panX = 0;
         state.panY = 0;
         state.isDragging = false;
-        state.hasMoved = false;
         container.classList.remove("dragging");
         render(false);
       }
@@ -628,19 +678,19 @@
         reset();
       });
 
-      // 모바일 터치: 한 손가락 상하좌우 스와이프 이동 + 단순 탭 감지
+      // 모바일 터치: 한 손가락 상하좌우 스와이프 이동
       container.addEventListener("touchstart", (e) => {
         if (e.target.closest(".zoom-controls")) return;
         if (e.cancelable) e.preventDefault();
-        if (e.touches.length !== 1) return;
+        if (e.touches.length !== 1 || state.scale <= 1) return;
 
         const t = e.touches[0];
         state.isDragging = true;
-        state.hasMoved = false;
         state.startX = t.clientX;
         state.startY = t.clientY;
         state.panStartX = state.panX;
         state.panStartY = state.panY;
+        container.classList.add("dragging");
         img.classList.remove("smooth");
       }, { passive: false });
 
@@ -650,79 +700,46 @@
         if (e.touches.length !== 1) return;
 
         const t = e.touches[0];
-        const dx = t.clientX - state.startX;
-        const dy = t.clientY - state.startY;
-        if (Math.hypot(dx, dy) > 8) {
-          state.hasMoved = true;
-        }
-        if (state.scale > 1) {
-          state.panX = state.panStartX + dx;
-          state.panY = state.panStartY + dy;
-          render(false);
-        }
+        state.panX = state.panStartX + (t.clientX - state.startX);
+        state.panY = state.panStartY + (t.clientY - state.startY);
+        render(false);
       }, { passive: false });
 
-      container.addEventListener("touchend", (e) => {
-        if (!state.isDragging || e.target.closest(".zoom-controls")) return;
-        const wasTap = !state.hasMoved;
+      function endTouchDrag() {
+        if (!state.isDragging) return;
         state.isDragging = false;
-        state.hasMoved = false;
+        container.classList.remove("dragging");
+        render(true);
+      }
 
-        if (state.scale > 1) {
-          render(true);
-        }
-        if (wasTap && typeof onTap === "function") {
-          onTap();
-        }
-      }, { passive: true });
+      container.addEventListener("touchend", endTouchDrag, { passive: true });
+      container.addEventListener("touchcancel", endTouchDrag, { passive: true });
 
-      container.addEventListener("touchcancel", () => {
-        state.isDragging = false;
-        state.hasMoved = false;
-      }, { passive: true });
-
-      // PC 마우스 드래그 & 클릭
+      // PC 마우스 드래그
       container.addEventListener("mousedown", (e) => {
-        if (e.button !== 0 || e.target.closest(".zoom-controls")) return;
+        if (e.button !== 0 || e.target.closest(".zoom-controls") || state.scale <= 1) return;
         e.preventDefault();
         state.isDragging = true;
-        state.hasMoved = false;
         state.startX = e.clientX;
         state.startY = e.clientY;
         state.panStartX = state.panX;
         state.panStartY = state.panY;
-        if (state.scale > 1) {
-          container.classList.add("dragging");
-          img.classList.remove("smooth");
-        }
+        container.classList.add("dragging");
+        img.classList.remove("smooth");
       });
 
       window.addEventListener("mousemove", (e) => {
         if (!state.isDragging) return;
-        const dx = e.clientX - state.startX;
-        const dy = e.clientY - state.startY;
-        if (Math.hypot(dx, dy) > 6) {
-          state.hasMoved = true;
-        }
-        if (state.scale > 1) {
-          state.panX = state.panStartX + dx;
-          state.panY = state.panStartY + dy;
-          render(false);
-        }
+        state.panX = state.panStartX + (e.clientX - state.startX);
+        state.panY = state.panStartY + (e.clientY - state.startY);
+        render(false);
       });
 
       window.addEventListener("mouseup", () => {
         if (!state.isDragging) return;
-        const wasTap = !state.hasMoved;
         state.isDragging = false;
-        state.hasMoved = false;
         container.classList.remove("dragging");
-        if (state.scale > 1) {
-          render(true);
-        }
-        if (wasTap && typeof onTap === "function") {
-          onTap();
-        }
+        render(true);
       });
 
       return { setZoom, reset };
@@ -735,6 +752,7 @@
     const emptyMsg = document.getElementById("emptyMsg");
     const modal = document.getElementById("modal");
     const modalTitle = document.getElementById("modalTitle");
+    const expandBtn = document.getElementById("expandBtn");
     const mainView = document.getElementById("mainView");
     const modalMainImg = document.getElementById("modalMainImg");
     const modalZoomControls = document.getElementById("modalZoomControls");
@@ -747,6 +765,7 @@
     const closeBtn = document.getElementById("closeBtn");
 
     const fullscreenViewer = document.getElementById("fullscreenViewer");
+    const fsShrinkBtn = document.getElementById("fsShrinkBtn");
     const fsCloseBtn = document.getElementById("fsCloseBtn");
     const fsStage = document.getElementById("fsStage");
     const fsImg = document.getElementById("fsImg");
@@ -754,6 +773,24 @@
     const fsZoomOutBtn = document.getElementById("fsZoomOutBtn");
     const fsZoomInBtn = document.getElementById("fsZoomInBtn");
     const fsZoomLabel = document.getElementById("fsZoomLabel");
+
+    const modalZoom = createButtonZoomPanController({
+      container: mainView,
+      img: modalMainImg,
+      controls: modalZoomControls,
+      zoomInBtn: modalZoomInBtn,
+      zoomOutBtn: modalZoomOutBtn,
+      zoomLabel: modalZoomLabel
+    });
+
+    const fsZoom = createButtonZoomPanController({
+      container: fsStage,
+      img: fsImg,
+      controls: fsZoomControls,
+      zoomInBtn: fsZoomInBtn,
+      zoomOutBtn: fsZoomOutBtn,
+      zoomLabel: fsZoomLabel
+    });
 
     function openFullscreenImage() {
       const currentSrc = modalMainImg.getAttribute("src");
@@ -770,24 +807,14 @@
       fsZoom.reset();
     }
 
-    const fsZoom = createButtonZoomPanController({
-      container: fsStage,
-      img: fsImg,
-      controls: fsZoomControls,
-      zoomInBtn: fsZoomInBtn,
-      zoomOutBtn: fsZoomOutBtn,
-      zoomLabel: fsZoomLabel,
-      onTap: closeFullscreenImage
+    expandBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openFullscreenImage();
     });
 
-    const modalZoom = createButtonZoomPanController({
-      container: mainView,
-      img: modalMainImg,
-      controls: modalZoomControls,
-      zoomInBtn: modalZoomInBtn,
-      zoomOutBtn: modalZoomOutBtn,
-      zoomLabel: modalZoomLabel,
-      onTap: openFullscreenImage
+    fsShrinkBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeFullscreenImage();
     });
 
     fsCloseBtn.addEventListener("click", (e) => {
