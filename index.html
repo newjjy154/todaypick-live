@@ -8,20 +8,60 @@
     :root {
       --bg: #0f1115;
       --card: #181b22;
+      --stage-bg: #0a0c0f;
       --text: #f3f4f6;
       --sub: #9ca3af;
       --accent: #1877f2;
       --success: #10b981;
       --border: #2a2f3a;
+      --hint-bg: rgba(255, 255, 255, 0.03);
+      --pill-bg: rgba(255, 255, 255, 0.08);
       --hl-fb: #60a5fa;
       --hl-tt: #34d399;
+      color-scheme: dark;
     }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg: #f5f7fa;
+        --card: #ffffff;
+        --stage-bg: #eef1f6;
+        --text: #111827;
+        --sub: #4b5563;
+        --accent: #1877f2;
+        --success: #059669;
+        --border: #d1d5db;
+        --hint-bg: rgba(0, 0, 0, 0.03);
+        --pill-bg: rgba(0, 0, 0, 0.06);
+        --hl-fb: #1d4ed8;
+        --hl-tt: #047857;
+        color-scheme: light;
+      }
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --stage-bg: #eef1f6;
+      --text: #111827;
+      --sub: #4b5563;
+      --accent: #1877f2;
+      --success: #059669;
+      --border: #d1d5db;
+      --hint-bg: rgba(0, 0, 0, 0.03);
+      --pill-bg: rgba(0, 0, 0, 0.06);
+      --hl-fb: #1d4ed8;
+      --hl-tt: #047857;
+      color-scheme: light;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans Thai", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
       padding: 16px 12px 48px;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     body.modal-open {
       overflow: hidden;
@@ -43,6 +83,12 @@
       align-items: center;
       gap: 8px;
     }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
     header h1 {
       font-size: 17px;
       font-weight: 700;
@@ -56,6 +102,25 @@
       border-radius: 999px;
       border: 1px solid var(--border);
       white-space: nowrap;
+    }
+    .theme-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      touch-action: manipulation;
+    }
+    .theme-btn:active {
+      transform: scale(0.94);
     }
     .lang-switch {
       display: flex;
@@ -136,7 +201,7 @@
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(0, 0, 0, 0.78);
       display: none;
       align-items: center;
       justify-content: center;
@@ -155,6 +220,7 @@
       display: flex;
       flex-direction: column;
       max-height: 92vh;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
     }
     .modal-top {
       display: flex;
@@ -174,7 +240,7 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: rgba(255, 255, 255, 0.08);
+      background: var(--pill-bg);
       border: 1px solid var(--border);
       color: var(--text);
       font-size: 13px;
@@ -187,6 +253,7 @@
     .expand-btn:active {
       background: var(--accent);
       border-color: var(--accent);
+      color: #fff;
     }
     .close-btn {
       background: none;
@@ -200,7 +267,7 @@
     }
     .stage-view {
       position: relative;
-      background: #0a0c0f;
+      background: var(--stage-bg);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -242,7 +309,7 @@
       display: flex;
       align-items: center;
       gap: 4px;
-      background: rgba(15, 17, 21, 0.88);
+      background: rgba(15, 17, 21, 0.86);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 999px;
       padding: 4px 6px;
@@ -339,7 +406,7 @@
       font-size: 13px;
       color: var(--sub);
       line-height: 1.5;
-      background: rgba(255, 255, 255, 0.03);
+      background: var(--hint-bg);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px 10px;
@@ -426,7 +493,10 @@
       <h1 id="pageTitle">TodayPick ไลฟ์ลุคบุ๊ก</h1>
       <span class="badge" id="countBadge">...</span>
     </div>
-    <div class="lang-switch" id="langSwitch" role="group" aria-label="Language switch"></div>
+    <div class="header-right">
+      <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="Toggle theme" title="Dark / Light mode">🌙</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language switch"></div>
+    </div>
   </header>
 
   <main class="grid" id="grid"></main>
@@ -485,6 +555,69 @@
     let currentLang = (paramLang && LANGUAGES[paramLang])
       ? paramLang
       : (LANGUAGES[APP_CFG.DEFAULT_LANG] ? APP_CFG.DEFAULT_LANG : langCodes[0]);
+
+    // 테마 관리 (시스템 설정 기본 추적 + 수동 전환 저장)
+    const THEME_STORAGE_KEY = "todaypick_lookbook_theme";
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    const systemDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+    function getEffectiveTheme() {
+      const explicit = document.documentElement.getAttribute("data-theme");
+      if (explicit === "light" || explicit === "dark") return explicit;
+      if (systemDarkQuery) {
+        return systemDarkQuery.matches ? "dark" : "light";
+      }
+      return "dark";
+    }
+
+    function syncThemeButtonIcon() {
+      const current = getEffectiveTheme();
+      // 현재 다크면 누를 때 라이트로 바뀐다는 뜻으로 해(☀️), 라이트면 달(🌙) 표시
+      themeToggleBtn.textContent = current === "dark" ? "☀️" : "🌙";
+    }
+
+    function applyThemePreference(pref) {
+      if (pref === "light" || pref === "dark") {
+        document.documentElement.setAttribute("data-theme", pref);
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+      }
+      syncThemeButtonIcon();
+    }
+
+    (function initTheme() {
+      const paramTheme = params.get("theme");
+      if (paramTheme === "light" || paramTheme === "dark") {
+        applyThemePreference(paramTheme);
+        return;
+      }
+      let saved = null;
+      try {
+        saved = localStorage.getItem(THEME_STORAGE_KEY);
+      } catch (_) {}
+      applyThemePreference(saved === "light" || saved === "dark" ? saved : "system");
+    })();
+
+    themeToggleBtn.addEventListener("click", () => {
+      const next = getEffectiveTheme() === "dark" ? "light" : "dark";
+      applyThemePreference(next);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch (_) {}
+    });
+
+    if (systemDarkQuery) {
+      const onSystemThemeChange = () => {
+        if (!document.documentElement.hasAttribute("data-theme")) {
+          syncThemeButtonIcon();
+        }
+      };
+      if (systemDarkQuery.addEventListener) {
+        systemDarkQuery.addEventListener("change", onSystemThemeChange);
+      } else if (systemDarkQuery.addListener) {
+        systemDarkQuery.addListener(onSystemThemeChange);
+      }
+    }
 
     const cacheBustVer = (params.get("v") && params.get("v").trim())
       ? params.get("v").trim()
