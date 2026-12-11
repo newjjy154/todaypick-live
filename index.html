@@ -125,7 +125,7 @@
     }
     header {
       max-width: 960px;
-      margin: 0 auto 16px;
+      margin: 0 auto 12px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -208,6 +208,41 @@
       background: var(--accent);
       color: var(--accent-text);
     }
+
+    /* 카테고리 메뉴 바 */
+    .cat-bar {
+      max-width: 960px;
+      margin: 0 auto 14px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .cat-bar::-webkit-scrollbar {
+      display: none;
+    }
+    .cat-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+      touch-action: manipulation;
+    }
+    .cat-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
     .grid {
       max-width: 960px;
       margin: 0 auto;
@@ -243,7 +278,7 @@
       position: absolute;
       top: 8px;
       left: 8px;
-      min-width: 28px;
+      min-width: 34px;
       height: 28px;
       display: inline-flex;
       align-items: center;
@@ -308,9 +343,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 34px;
+      min-width: 42px;
       height: 30px;
-      padding: 0 11px;
+      padding: 0 12px;
       border-radius: 999px;
       background: var(--pill-bg);
       border: 1px solid var(--border);
@@ -587,7 +622,7 @@
 
   <header>
     <div class="header-left">
-      <h1 id="pageTitle">TodayPick ไลฟ์ลุคบุ๊ก</h1>
+      <h1 id="pageTitle">TodayPick</h1>
       <span class="badge" id="countBadge">...</span>
     </div>
     <div class="header-right">
@@ -596,6 +631,8 @@
     </div>
   </header>
 
+  <nav class="cat-bar" id="catBar" aria-label="Categories"></nav>
+
   <main class="grid" id="grid"></main>
   <div class="empty" id="emptyMsg"></div>
 
@@ -603,7 +640,7 @@
   <div class="modal" id="modal">
     <div class="modal-box">
       <div class="modal-top">
-        <span class="title" id="modalTitle">1</span>
+        <span class="title" id="modalTitle">1.1</span>
         <button type="button" class="close-btn" id="closeBtn" aria-label="Close">&times;</button>
       </div>
       <div class="stage-view main-view" id="mainView">
@@ -645,11 +682,17 @@
     const LANGUAGES = APP_CFG.LANGUAGES || {};
     const langCodes = Object.keys(LANGUAGES);
 
+    const CATEGORIES = Array.isArray(APP_CFG.CATEGORIES) && APP_CFG.CATEGORIES.length > 0
+      ? APP_CFG.CATEGORIES
+      : [{ id: "all", folder: null, includeAllFolders: true, label: { th: "ทั้งหมด", en: "All", ko: "전체" } }];
+
     const params = new URLSearchParams(window.location.search);
     const paramLang = params.get("lang");
     let currentLang = (paramLang && LANGUAGES[paramLang])
       ? paramLang
       : (LANGUAGES[APP_CFG.DEFAULT_LANG] ? APP_CFG.DEFAULT_LANG : langCodes[0]);
+
+    let currentCatId = CATEGORIES[0].id;
 
     // 테마 관리 (시스템 설정 기본 추적 + 수동 전환 저장)
     const THEME_STORAGE_KEY = "todaypick_lookbook_theme";
@@ -733,9 +776,11 @@
         || /tiktok\.com/i.test(ref);
     }
 
-    let loadedItems = [];
-    let currentModalNum = null;
+    let visibleItems = [];
+    let totalItemCount = null;
+    let currentModalCode = null;
     let isCopiedState = false;
+    const folderCache = {};
 
     const MIN_SCALE = 1;
     const MAX_SCALE = 3.5;
@@ -772,9 +817,18 @@
       return String(str || "").replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : ""));
     }
 
-    function getCurrentItemMessage(itemNum) {
+    function updateTotalBadge(langObj) {
+      const t = langObj || LANGUAGES[currentLang] || {};
+      if (typeof totalItemCount === "number") {
+        countBadge.textContent = formatTemplate(t.count, { n: totalItemCount });
+      } else {
+        countBadge.textContent = t.loading || "...";
+      }
+    }
+
+    function getCurrentItemMessage(itemCode) {
       const t = LANGUAGES[currentLang] || {};
-      return formatTemplate(t.msgText || "상품 {n} 문의합니다.", { n: itemNum });
+      return formatTemplate(t.msgText || "상품 {n} 문의합니다.", { n: itemCode });
     }
 
     function renderHighlightedGuide(langObj, vars) {
@@ -818,7 +872,6 @@
       }
     }
 
-    // 버튼 전용 확대 + 한 손가락 상하좌우 스와이프 이동 컨트롤러
     function createButtonZoomPanController({ container, img, controls, zoomInBtn, zoomOutBtn, zoomLabel }) {
       const state = {
         scale: 1,
@@ -932,7 +985,6 @@
         reset();
       });
 
-      // 모바일 터치: 한 손가락 상하좌우 스와이프 이동 (델타 누적 방식)
       container.addEventListener("touchstart", (e) => {
         if (e.target.closest(".zoom-controls, .expand-btn")) return;
         if (state.scale <= 1 || e.touches.length !== 1) {
@@ -975,7 +1027,6 @@
         cancelDrag();
       }, { passive: true });
 
-      // PC 마우스 드래그 (델타 누적 방식)
       container.addEventListener("mousedown", (e) => {
         if (e.button !== 0 || e.target.closest(".zoom-controls, .expand-btn") || state.scale <= 1) return;
         e.preventDefault();
@@ -1010,6 +1061,7 @@
 
     const pageTitle = document.getElementById("pageTitle");
     const langSwitch = document.getElementById("langSwitch");
+    const catBar = document.getElementById("catBar");
     const grid = document.getElementById("grid");
     const countBadge = document.getElementById("countBadge");
     const emptyMsg = document.getElementById("emptyMsg");
@@ -1092,16 +1144,16 @@
     });
 
     function syncModalUI() {
-      if (currentModalNum === null) return;
+      if (currentModalCode === null) return;
       const t = LANGUAGES[currentLang] || {};
       const activeFbId = getActiveFbId();
       const activePage = getActivePageName();
       const activeContact = getActiveContactName();
 
-      modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalNum });
+      modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalCode });
 
       subHintText.innerHTML = renderHighlightedGuide(t, {
-        n: currentModalNum,
+        n: currentModalCode,
         page: activePage,
         contact: activeContact
       });
@@ -1111,12 +1163,12 @@
         actionBtn.removeAttribute("target");
         actionBtn.textContent = isCopiedState
           ? formatTemplate(t.tiktokCopiedBtn || "Please message Facebook {contact} or DM on TikTok.", {
-              n: currentModalNum,
+              n: currentModalCode,
               page: activePage,
               contact: activeContact
             })
           : formatTemplate(t.tiktokCopyBtn || "Copy {n}", {
-              n: currentModalNum,
+              n: currentModalCode,
               page: activePage,
               contact: activeContact
             });
@@ -1126,13 +1178,32 @@
         actionBtn.target = "_blank";
         actionBtn.textContent = isCopiedState
           ? formatTemplate(t.tiktokCopiedBtn || "Please message Facebook {contact} or DM on TikTok.", {
-              n: currentModalNum,
+              n: currentModalCode,
               page: activePage,
               contact: activeContact
             })
           : (t.fbBtn || "Facebook");
         actionBtn.classList.toggle("copied", isCopiedState);
       }
+    }
+
+    function getCategoryLabel(cat) {
+      if (!cat || !cat.label) return cat ? cat.id : "";
+      if (typeof cat.label === "string") return cat.label;
+      return cat.label[currentLang] || cat.label.ko || cat.label.en || cat.label.th || cat.id;
+    }
+
+    function renderCategoryButtons() {
+      catBar.innerHTML = "";
+      CATEGORIES.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cat-btn" + (cat.id === currentCatId ? " active" : "");
+        btn.dataset.catId = cat.id;
+        btn.textContent = getCategoryLabel(cat);
+        btn.addEventListener("click", () => selectCategory(cat.id));
+        catBar.appendChild(btn);
+      });
     }
 
     function renderLanguageButtons() {
@@ -1153,26 +1224,29 @@
       document.documentElement.lang = lang;
       const t = LANGUAGES[lang];
 
-      pageTitle.textContent = t.title || "TodayPick ไลฟ์ลุคบุ๊ก";
+      pageTitle.textContent = t.title || "TodayPick";
       emptyMsg.textContent = t.empty || "";
-      countBadge.textContent = loadedItems.length > 0
-        ? formatTemplate(t.count, { n: loadedItems.length })
-        : (t.loading || "...");
+      updateTotalBadge(t);
 
       langSwitch.querySelectorAll(".lang-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.lang === lang);
       });
 
-      if (currentModalNum !== null && modal.classList.contains("open")) {
+      catBar.querySelectorAll(".cat-btn").forEach((btn) => {
+        const cat = CATEGORIES.find((c) => c.id === btn.dataset.catId);
+        if (cat) btn.textContent = getCategoryLabel(cat);
+      });
+
+      if (currentModalCode !== null && modal.classList.contains("open")) {
         syncModalUI();
       }
     }
 
     actionBtn.addEventListener("click", async (e) => {
-      if (currentModalNum === null) return;
+      if (currentModalCode === null) return;
       e.preventDefault();
 
-      const msg = getCurrentItemMessage(currentModalNum);
+      const msg = getCurrentItemMessage(currentModalCode);
       await copyToClipboard(msg);
       isCopiedState = true;
       syncModalUI();
@@ -1183,56 +1257,121 @@
       }
     });
 
+    function buildBaseDir(folder) {
+      const cleanFolder = String(folder || "").replace(/^\/+|\/+$/g, "");
+      return cleanFolder ? `./img/${cleanFolder}` : "./img";
+    }
+
+    function encodePathSegments(pathStr) {
+      return String(pathStr || "")
+        .split("/")
+        .map((seg, idx) => (idx === 0 && (seg === "." || seg === "..")) ? seg : encodeURIComponent(seg))
+        .join("/");
+    }
+
     function checkImage(src) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => resolve(src);
         img.onerror = () => resolve(null);
-        img.src = withCacheBust(src);
+        img.src = withCacheBust(encodePathSegments(src));
       });
     }
 
-    async function loadGallery() {
-      renderLanguageButtons();
-      applyLanguage(currentLang);
+    function formatDisplayCode(prefix, num) {
+      const cleanPrefix = (prefix !== undefined && prefix !== null) ? String(prefix).trim() : "";
+      return cleanPrefix ? `${cleanPrefix}.${num}` : String(num);
+    }
 
+    async function loadFolderItems(folder, prefix = "") {
+      const cleanPrefix = (prefix !== undefined && prefix !== null) ? String(prefix).trim() : "";
+      const cacheKey = `${folder || "__root__"}::${cleanPrefix}`;
+      if (folderCache[cacheKey]) return folderCache[cacheKey];
+
+      const baseDir = buildBaseDir(folder);
       const maxItems = APP_CFG.MAX_ITEMS || 60;
       const ext = APP_CFG.EXT || "jpg";
       const checks = [];
 
       for (let i = 1; i <= maxItems; i++) {
+        const rawSrc = `${baseDir}/${i}_1.${ext}`;
+        const code = formatDisplayCode(cleanPrefix, i);
         checks.push(
-          checkImage(`./img/${i}_1.${ext}`).then((src) => (src ? { num: i, src } : null))
+          checkImage(rawSrc).then((okSrc) => (okSrc ? { num: i, code, src: okSrc, baseDir } : null))
         );
       }
-      loadedItems = (await Promise.all(checks)).filter(Boolean);
+      const items = (await Promise.all(checks)).filter(Boolean);
+      folderCache[cacheKey] = items;
+      return items;
+    }
 
+    async function loadAllCatalogItems() {
+      const subCats = CATEGORIES.filter((c) => Boolean(c.folder));
+      if (subCats.length > 0) {
+        const lists = await Promise.all(
+          subCats.map((c) => loadFolderItems(c.folder, c.prefix || ""))
+        );
+        return lists.flat();
+      }
+      return loadFolderItems(null, "");
+    }
+
+    async function getItemsForCategory(cat) {
+      if (!cat) return [];
+      if (cat.includeAllFolders) {
+        return loadAllCatalogItems();
+      }
+      return loadFolderItems(cat.folder || null, cat.prefix || "");
+    }
+
+    async function selectCategory(catId) {
+      const cat = CATEGORIES.find((c) => c.id === catId) || CATEGORIES[0];
+      currentCatId = cat.id;
+
+      catBar.querySelectorAll(".cat-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.catId === currentCatId);
+      });
+
+      grid.innerHTML = "";
+      emptyMsg.style.display = "none";
       const t = LANGUAGES[currentLang] || {};
-      countBadge.textContent = formatTemplate(t.count, { n: loadedItems.length });
-      if (loadedItems.length === 0) {
+      updateTotalBadge(t);
+
+      const [items, allItems] = await Promise.all([
+        getItemsForCategory(cat),
+        loadAllCatalogItems()
+      ]);
+
+      visibleItems = items;
+      totalItemCount = allItems.length;
+      updateTotalBadge(t);
+
+      if (visibleItems.length === 0) {
         emptyMsg.style.display = "block";
         return;
       }
 
-      loadedItems.forEach((item) => {
+      visibleItems.forEach((item) => {
         const card = document.createElement("div");
         card.className = "item";
         card.innerHTML = `
-          <img src="${item.src}" alt="${item.num}" loading="lazy" />
-          <span class="num-tag">${item.num}</span>
+          <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" loading="lazy" />
+          <span class="num-tag">${escapeHtml(item.code)}</span>
         `;
-        card.addEventListener("click", () => openModal(item.num, item.src));
+        card.addEventListener("click", () => openModal(item));
         grid.appendChild(card);
       });
     }
 
-    async function openModal(num, firstSrc) {
-      currentModalNum = num;
+    async function openModal(item) {
+      const { num, code, src: firstSrc, baseDir = "./img" } = item;
+      currentModalCode = code;
       isCopiedState = false;
       closeFullscreenImage();
       modalZoom.reset();
 
-      modalMainImg.src = firstSrc;
+      const encodedFirst = encodePathSegments(firstSrc);
+      modalMainImg.src = encodedFirst;
       thumbList.innerHTML = "";
       thumbList.classList.remove("show");
       syncModalUI();
@@ -1244,12 +1383,12 @@
       const ext = APP_CFG.EXT || "jpg";
       const subChecks = [];
       for (let s = 2; s <= maxSub; s++) {
-        subChecks.push(checkImage(`./img/${num}_${s}.${ext}`));
+        subChecks.push(checkImage(`${baseDir}/${num}_${s}.${ext}`));
       }
       const validSubs = (await Promise.all(subChecks)).filter(Boolean);
 
       if (validSubs.length > 0) {
-        const allImgs = [firstSrc, ...validSubs];
+        const allImgs = [encodedFirst, ...validSubs.map(encodePathSegments)];
         allImgs.forEach((src, idx) => {
           const thumb = document.createElement("img");
           thumb.src = src;
@@ -1272,7 +1411,7 @@
       modalZoom.reset();
       modal.classList.remove("open");
       document.body.classList.remove("modal-open");
-      currentModalNum = null;
+      currentModalCode = null;
       isCopiedState = false;
     }
 
@@ -1281,7 +1420,10 @@
       if (e.target === modal) closeModal();
     });
 
-    loadGallery();
+    renderLanguageButtons();
+    renderCategoryButtons();
+    applyLanguage(currentLang);
+    selectCategory(currentCatId);
   </script>
 </body>
 </html>

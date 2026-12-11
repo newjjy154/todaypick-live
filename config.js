@@ -9,10 +9,55 @@ window.LOOKBOOK_CONFIG = {
   // 기본값은 false로 두고, index.html에서 틱톡 제외 환경일 때만 true로 적용
   USE_MESSENGER: false,
 
+  // 메뉴 배열: prefix("1", "2", "3"...)를 넣으면 화면/주문문구에 "1.1", "2.1", "3.1" 형태로 표시됨
+  // 실제 폴더 안 이미지 파일명은 기존처럼 1_1.jpg, 2_1.jpg 그대로 사용
+  CATEGORIES: [
+    {
+      id: "all",
+      folder: null,
+      includeAllFolders: true,
+      label: {
+        th: "ทั้งหมด",
+        en: "All",
+        ko: "전체"
+      }
+    },
+    {
+      id: "img_1_short",
+      folder: "img_1_숏드레스",
+      prefix: "1",
+      label: {
+        th: "เดรสสั้น",
+        en: "Short Dress",
+        ko: "숏드레스"
+      }
+    },
+    {
+      id: "img_2_long",
+      folder: "img_2_롱드레스",
+      prefix: "2",
+      label: {
+        th: "เดรสยาว",
+        en: "Long Dress",
+        ko: "롱드레스"
+      }
+    },
+    {
+      id: "img_3_set_top",
+      folder: "img_3_투피스탑",
+      prefix: "3",
+      label: {
+        th: "เซ็ต & เสื้อ",
+        en: "Set & Tops",
+        ko: "투피스 & 탑"
+      }
+    }
+  ],
+
   LANGUAGES: {
     th: {
       label: "ไทย",
-      title: "TodayPick ไลฟ์ลุคบุ๊ก",
+      title: "TodayPick",
       loading: "กำลังโหลด...",
       count: "ทั้งหมด {n} รายการ",
       empty: "ยังไม่มีสินค้าในขณะนี้",
@@ -26,7 +71,7 @@ window.LOOKBOOK_CONFIG = {
     },
     en: {
       label: "EN",
-      title: "TodayPick LIVE LOOKBOOK",
+      title: "TodayPick",
       loading: "Loading...",
       count: "{n} items",
       empty: "No items available yet.",
@@ -40,7 +85,7 @@ window.LOOKBOOK_CONFIG = {
     },
     ko: {
       label: "한국어",
-      title: "TodayPick 라이브 룩북",
+      title: "오늘의픽",
       loading: "불러오는 중...",
       count: "총 {n}개 상품",
       empty: "등록된 상품이 없습니다.",
