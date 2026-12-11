@@ -7,7 +7,6 @@ window.LOOKBOOK_CONFIG = {
   MAX_SUB_IMAGES: 6,
   EXT: "jpg",
   // 기본값은 false로 두고, index.html에서 틱톡 제외 환경일 때만 true로 적용
-  
   USE_MESSENGER: false,
 
   LANGUAGES: {
@@ -20,7 +19,7 @@ window.LOOKBOOK_CONFIG = {
       itemTitle: "สินค้า #{n}",
       fbBtn: "สอบถามผ่าน Facebook",
       tiktokCopyBtn: "คัดลอกข้อความสั่งซื้อ #{n}",
-      tiktokCopiedBtn: "✓ คัดลอกแล้ว! กรุณาส่งข้อความผ่าน Facebook {contact} หรือทาง TikTok",
+      tiktokCopiedBtn: "กรุณาส่งข้อความผ่าน Facebook {contact} หรือทาง TikTok",
       contactGuide: "ติดต่อ Facebook {contact} หรือ{tiktok}",
       tiktokHighlight: "ส่งข้อความใน TikTok",
       msgText: "สนใจสินค้า #{n} ค่ะ\nสี / ไซส์ : "
@@ -34,7 +33,7 @@ window.LOOKBOOK_CONFIG = {
       itemTitle: "Item #{n}",
       fbBtn: "Inquire via Facebook",
       tiktokCopyBtn: "Copy Order Text for #{n}",
-      tiktokCopiedBtn: "✓ Copied! Please message Facebook {contact} or DM on TikTok.",
+      tiktokCopiedBtn: "Please message Facebook {contact} or DM on TikTok.",
       contactGuide: "Contact Facebook {contact} or {tiktok}",
       tiktokHighlight: "DM on TikTok",
       msgText: "Hi! Interested in Item #{n}.\nColor / Size : "
@@ -48,7 +47,7 @@ window.LOOKBOOK_CONFIG = {
       itemTitle: "상품 #{n}",
       fbBtn: "Facebook으로 문의하기",
       tiktokCopyBtn: "상품 #{n} 주문 문구 복사",
-      tiktokCopiedBtn: "✓ 복사 완료! 페이스북 {contact} 또는 틱톡 메세지로 문의해주세요.",
+      tiktokCopiedBtn: "페이스북 {contact} 또는 틱톡 메세지로 문의해주세요.",
       contactGuide: "페이스북 {contact} 또는 {tiktok}로 문의",
       tiktokHighlight: "틱톡 메세지",
       msgText: "상품 #{n} 문의합니다.\n색상 / 사이즈 : "

@@ -1038,7 +1038,7 @@
         actionBtn.removeAttribute("href");
         actionBtn.removeAttribute("target");
         actionBtn.textContent = isCopiedState
-          ? formatTemplate(t.tiktokCopiedBtn || "✓ Copied!", {
+          ? formatTemplate(t.tiktokCopiedBtn || "Please message Facebook {contact} or DM on TikTok.", {
               n: currentModalNum,
               page: activePage,
               contact: activeContact
@@ -1053,7 +1053,7 @@
         actionBtn.href = buildFacebookPageUrl(activeFbId);
         actionBtn.target = "_blank";
         actionBtn.textContent = isCopiedState
-          ? formatTemplate(t.tiktokCopiedBtn || "✓ Copied!", {
+          ? formatTemplate(t.tiktokCopiedBtn || "Please message Facebook {contact} or DM on TikTok.", {
               n: currentModalNum,
               page: activePage,
               contact: activeContact
