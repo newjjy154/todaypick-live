@@ -12,9 +12,11 @@
       --text: #f3f4f6;
       --sub: #9ca3af;
       --accent: #1877f2;
+      --accent-hover: #1464d0;
       --success: #10b981;
       --border: #2a2f3a;
-      --hint-bg: rgba(255, 255, 255, 0.03);
+      --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --hint-bg: rgba(255, 255, 255, 0.04);
       --pill-bg: rgba(255, 255, 255, 0.08);
       --hl-fb: #60a5fa;
       --hl-tt: #34d399;
@@ -23,35 +25,39 @@
 
     @media (prefers-color-scheme: light) {
       :root:not([data-theme="dark"]) {
-        --bg: #f5f7fa;
+        --bg: #faf9f6;
         --card: #ffffff;
-        --stage-bg: #eef1f6;
-        --text: #111827;
-        --sub: #4b5563;
-        --accent: #1877f2;
-        --success: #059669;
-        --border: #d1d5db;
-        --hint-bg: rgba(0, 0, 0, 0.03);
-        --pill-bg: rgba(0, 0, 0, 0.06);
-        --hl-fb: #1d4ed8;
-        --hl-tt: #047857;
+        --stage-bg: #f1f2f5;
+        --text: #141416;
+        --sub: #5c606a;
+        --accent: #1668dc;
+        --accent-hover: #1152b0;
+        --success: #0d9468;
+        --border: rgba(20, 20, 22, 0.09);
+        --card-shadow: 0 10px 30px rgba(20, 20, 22, 0.08);
+        --hint-bg: #f6f7f9;
+        --pill-bg: rgba(20, 20, 22, 0.05);
+        --hl-fb: #1558b0;
+        --hl-tt: #0b7a57;
         color-scheme: light;
       }
     }
 
     :root[data-theme="light"] {
-      --bg: #f5f7fa;
+      --bg: #faf9f6;
       --card: #ffffff;
-      --stage-bg: #eef1f6;
-      --text: #111827;
-      --sub: #4b5563;
-      --accent: #1877f2;
-      --success: #059669;
-      --border: #d1d5db;
-      --hint-bg: rgba(0, 0, 0, 0.03);
-      --pill-bg: rgba(0, 0, 0, 0.06);
-      --hl-fb: #1d4ed8;
-      --hl-tt: #047857;
+      --stage-bg: #f1f2f5;
+      --text: #141416;
+      --sub: #5c606a;
+      --accent: #1668dc;
+      --accent-hover: #1152b0;
+      --success: #0d9468;
+      --border: rgba(20, 20, 22, 0.09);
+      --card-shadow: 0 10px 30px rgba(20, 20, 22, 0.08);
+      --hint-bg: #f6f7f9;
+      --pill-bg: rgba(20, 20, 22, 0.05);
+      --hl-fb: #1558b0;
+      --hl-tt: #0b7a57;
       color-scheme: light;
     }
 
@@ -102,6 +108,7 @@
       border-radius: 999px;
       border: 1px solid var(--border);
       white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
     .theme-btn {
       width: 30px;
@@ -110,14 +117,18 @@
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
-      font-size: 14px;
-      line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       transition: all 0.15s ease;
       touch-action: manipulation;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .theme-btn svg {
+      width: 15px;
+      height: 15px;
+      display: block;
     }
     .theme-btn:active {
       transform: scale(0.94);
@@ -130,6 +141,7 @@
       padding: 3px;
       border-radius: 999px;
       border: 1px solid var(--border);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
     .lang-btn {
       background: transparent;
@@ -167,6 +179,7 @@
       border: 1px solid var(--border);
       aspect-ratio: 3 / 4;
       cursor: pointer;
+      box-shadow: 0 2px 8px rgba(20, 20, 22, 0.04);
     }
     .item img {
       width: 100%;
@@ -180,13 +193,13 @@
       position: absolute;
       top: 8px;
       left: 8px;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(15, 17, 21, 0.78);
       color: #fff;
       font-size: 13px;
       font-weight: 700;
       padding: 4px 9px;
       border-radius: 8px;
-      backdrop-filter: blur(4px);
+      backdrop-filter: blur(6px);
     }
     .empty {
       max-width: 960px;
@@ -201,7 +214,8 @@
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(15, 17, 21, 0.65);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -220,7 +234,7 @@
       display: flex;
       flex-direction: column;
       max-height: 92vh;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      box-shadow: var(--card-shadow);
     }
     .modal-top {
       display: flex;
@@ -235,7 +249,7 @@
       align-items: center;
       gap: 8px;
     }
-    .modal-top .title { font-size: 16px; font-weight: 700; }
+    .modal-top .title { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
     .expand-btn {
       display: inline-flex;
       align-items: center;
@@ -264,6 +278,9 @@
       cursor: pointer;
       padding: 2px 6px;
       touch-action: manipulation;
+    }
+    .close-btn:hover {
+      color: var(--text);
     }
     .stage-view {
       position: relative;
@@ -396,6 +413,9 @@
       cursor: pointer;
       transition: background 0.15s ease;
     }
+    .action-btn:hover {
+      background: var(--accent-hover);
+    }
     .action-btn.copied {
       background: var(--success);
       color: #fff;
@@ -494,7 +514,7 @@
       <span class="badge" id="countBadge">...</span>
     </div>
     <div class="header-right">
-      <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="Toggle theme" title="Dark / Light mode">🌙</button>
+      <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="Toggle theme" title="Dark / Light mode"></button>
       <div class="lang-switch" id="langSwitch" role="group" aria-label="Language switch"></div>
     </div>
   </header>
@@ -561,6 +581,9 @@
     const themeToggleBtn = document.getElementById("themeToggleBtn");
     const systemDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
+    const SUN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
+    const MOON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+
     function getEffectiveTheme() {
       const explicit = document.documentElement.getAttribute("data-theme");
       if (explicit === "light" || explicit === "dark") return explicit;
@@ -572,8 +595,7 @@
 
     function syncThemeButtonIcon() {
       const current = getEffectiveTheme();
-      // 현재 다크면 누를 때 라이트로 바뀐다는 뜻으로 해(☀️), 라이트면 달(🌙) 표시
-      themeToggleBtn.textContent = current === "dark" ? "☀️" : "🌙";
+      themeToggleBtn.innerHTML = current === "dark" ? SUN_SVG : MOON_SVG;
     }
 
     function applyThemePreference(pref) {
@@ -1021,7 +1043,7 @@
       document.documentElement.lang = lang;
       const t = LANGUAGES[lang];
 
-      pageTitle.textContent = t.title || "TodayPick LIVE LOOKBOOK";
+      pageTitle.textContent = t.title || "TodayPick ไลฟ์ลุคบุ๊ก";
       emptyMsg.textContent = t.empty || "";
       countBadge.textContent = loadedItems.length > 0
         ? formatTemplate(t.count, { n: loadedItems.length })
