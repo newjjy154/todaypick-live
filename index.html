@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -655,7 +655,7 @@
       <div class="thumbs" id="thumbList"></div>
       <div class="modal-actions">
         <a class="action-btn" id="actionBtn" href="#" target="_blank" rel="noopener noreferrer">
-          สอบถามผ่าน Facebook
+          Inquire via Facebook
         </a>
         <div class="sub-hint" id="subHintText"></div>
       </div>
@@ -687,11 +687,30 @@
       : [{ id: "all", folder: null, includeAllFolders: true, label: { th: "ทั้งหมด", en: "All", ko: "전체" } }];
 
     const params = new URLSearchParams(window.location.search);
-    const paramLang = params.get("lang");
-    let currentLang = (paramLang && LANGUAGES[paramLang])
-      ? paramLang
-      : (LANGUAGES[APP_CFG.DEFAULT_LANG] ? APP_CFG.DEFAULT_LANG : langCodes[0]);
 
+    // 시스템 언어 자동 감지 (태국어/한국어/영어 매칭, 그 외 언어는 무조건 영어)
+    function detectInitialLanguage() {
+      const paramLang = (params.get("lang") || "").trim().toLowerCase();
+      if (paramLang && LANGUAGES[paramLang]) {
+        return paramLang;
+      }
+
+      const rawSystemLangs = Array.isArray(navigator.languages) && navigator.languages.length > 0
+        ? navigator.languages
+        : [navigator.language || navigator.userLanguage || ""];
+
+      const primary = String(rawSystemLangs[0] || "").trim().toLowerCase();
+      const baseCode = primary.split(/[-_]/)[0];
+
+      if (baseCode === "th" && LANGUAGES.th) return "th";
+      if (baseCode === "ko" && LANGUAGES.ko) return "ko";
+      if (baseCode === "en" && LANGUAGES.en) return "en";
+
+      // 태국어·한국어·영어 외의 다른 시스템 언어는 무조건 영어
+      return LANGUAGES.en ? "en" : (langCodes[0] || "en");
+    }
+
+    let currentLang = detectInitialLanguage();
     let currentCatId = CATEGORIES[0].id;
 
     // 테마 관리 (시스템 설정 기본 추적 + 수동 전환 저장)
@@ -828,7 +847,7 @@
 
     function getCurrentItemMessage(itemCode) {
       const t = LANGUAGES[currentLang] || {};
-      return formatTemplate(t.msgText || "상품 {n} 문의합니다.", { n: itemCode });
+      return formatTemplate(t.msgText || "Hi! Interested in Item {n}.", { n: itemCode });
     }
 
     function renderHighlightedGuide(langObj, vars) {
@@ -1190,7 +1209,7 @@
     function getCategoryLabel(cat) {
       if (!cat || !cat.label) return cat ? cat.id : "";
       if (typeof cat.label === "string") return cat.label;
-      return cat.label[currentLang] || cat.label.ko || cat.label.en || cat.label.th || cat.id;
+      return cat.label[currentLang] || cat.label.en || cat.label.th || cat.label.ko || cat.id;
     }
 
     function renderCategoryButtons() {
