@@ -8,7 +8,7 @@
 window.LOOKBOOK_CONFIG = {
   // 1. 기본 페이스북 ID 또는 페이지 슬러그 (예: "todaypick.official" 또는 숫자 ID)
   //    * 접속 URL 뒤에 ?fb=새아이디 를 붙여도 코드 수정 없이 즉시 바뀝니다.
-  DEFAULT_FB_ID: "여기에_페이스북_ID_입력",
+  DEFAULT_FB_ID: "61584628935517",
 
   // 2. 페이스북 연결 방식
   //    true  = 메신저 바로 열기 (https://m.me/아이디?text=문의문구)
