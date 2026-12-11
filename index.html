@@ -300,6 +300,11 @@
         || /tiktok\.com/i.test(ref);
     }
 
+    // 틱톡 접속 시 false, 틱톡 제외 접속 시 true
+    function isMessengerEnabled() {
+      return !isTikTokEnv();
+    }
+
     let loadedItems = [];
     let currentModalNum = null;
     let isCopiedState = false;
@@ -323,7 +328,8 @@
     function buildFacebookUrl(fbId, itemNum) {
       const cleanId = encodeURIComponent(fbId);
       const t = LANGUAGES[currentLang] || {};
-      if (APP_CFG.USE_MESSENGER) {
+      const useMessenger = isMessengerEnabled();
+      if (useMessenger) {
         const msg = formatTemplate(t.msgText, { n: itemNum });
         return `https://m.me/${cleanId}?text=${encodeURIComponent(msg)}`;
       }
@@ -370,10 +376,11 @@
       const t = LANGUAGES[currentLang] || {};
       const activeFbId = getActiveFbId();
       const activePage = getActivePageName();
+      const useMessenger = isMessengerEnabled();
 
       modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalNum });
 
-      if (isTikTokEnv()) {
+      if (isTikTokEnv() && !useMessenger) {
         actionBtn.removeAttribute("href");
         actionBtn.removeAttribute("target");
         actionBtn.textContent = isCopiedState
@@ -424,7 +431,7 @@
     }
 
     actionBtn.addEventListener("click", async (e) => {
-      if (!isTikTokEnv()) return;
+      if (!isTikTokEnv() || isMessengerEnabled()) return;
       e.preventDefault();
       if (currentModalNum === null) return;
       const t = LANGUAGES[currentLang] || {};
