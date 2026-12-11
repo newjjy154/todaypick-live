@@ -13,7 +13,7 @@ window.LOOKBOOK_CONFIG = {
   // 2. 페이스북 연결 방식
   //    true  = 메신저 바로 열기 (https://m.me/아이디?text=문의문구)
   //    false = 페이스북 프로필/페이지 열기 (https://www.facebook.com/아이디)
-  USE_MESSENGER: true,
+  USE_MESSENGER: false,
 
   // 3. 기본 시작 언어 코드 (아래 LANGUAGES에 등록된 키 중 하나)
   DEFAULT_LANG: "th",
