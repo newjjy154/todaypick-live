@@ -834,8 +834,8 @@
       function getDisplayedImageSize() {
         const vw = container.clientWidth || 1;
         const vh = container.clientHeight || 1;
-        const nw = img.naturalWidth || vw;
-        const nh = img.naturalHeight || vh;
+        const nw = (img.naturalWidth && img.naturalWidth > 0) ? img.naturalWidth : vw;
+        const nh = (img.naturalHeight && img.naturalHeight > 0) ? img.naturalHeight : vh;
         const ratio = Math.min(vw / nw, vh / nh);
         return {
           viewW: vw,
@@ -846,12 +846,15 @@
       }
 
       function clampPan() {
-        if (state.scale <= 1) {
+        if (typeof state.scale !== "number" || Number.isNaN(state.scale) || state.scale <= 1) {
           state.scale = 1;
           state.panX = 0;
           state.panY = 0;
           return;
         }
+        if (Number.isNaN(state.panX)) state.panX = 0;
+        if (Number.isNaN(state.panY)) state.panY = 0;
+
         const { viewW, viewH, imgW, imgH } = getDisplayedImageSize();
         const maxX = Math.max(0, (imgW * state.scale - viewW) / 2);
         const maxY = Math.max(0, (imgH * state.scale - viewH) / 2);
@@ -872,7 +875,15 @@
         container.classList.toggle("zoomed", state.scale > 1);
       }
 
+      function cancelDrag() {
+        if (!state.isDragging) return;
+        state.isDragging = false;
+        container.classList.remove("dragging");
+        render(true);
+      }
+
       function setZoom(nextScale) {
+        cancelDrag();
         const clamped = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Number(nextScale.toFixed(1))));
         state.scale = clamped;
         if (state.scale <= 1) {
@@ -888,9 +899,18 @@
         state.panX = 0;
         state.panY = 0;
         state.isDragging = false;
+        state.startX = 0;
+        state.startY = 0;
+        state.panStartX = 0;
+        state.panStartY = 0;
         container.classList.remove("dragging");
+        container.classList.remove("zoomed");
         render(false);
       }
+
+      img.addEventListener("load", () => {
+        render(false);
+      });
 
       controls.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
       controls.addEventListener("touchmove", (e) => e.stopPropagation(), { passive: true });
@@ -914,9 +934,15 @@
 
       // 모바일 터치: 한 손가락 상하좌우 스와이프 이동
       container.addEventListener("touchstart", (e) => {
-        if (e.target.closest(".zoom-controls")) return;
-        if (e.cancelable) e.preventDefault();
-        if (e.touches.length !== 1 || state.scale <= 1) return;
+        if (e.target.closest(".zoom-controls, .expand-btn")) return;
+        if (state.scale > 1) {
+          e.stopPropagation();
+          if (e.cancelable) e.preventDefault();
+        }
+        if (e.touches.length !== 1 || state.scale <= 1) {
+          cancelDrag();
+          return;
+        }
 
         const t = e.touches[0];
         state.isDragging = true;
@@ -929,9 +955,13 @@
       }, { passive: false });
 
       container.addEventListener("touchmove", (e) => {
-        if (!state.isDragging || e.target.closest(".zoom-controls")) return;
+        if (!state.isDragging) return;
+        if (e.touches.length !== 1 || state.scale <= 1) {
+          cancelDrag();
+          return;
+        }
+        e.stopPropagation();
         if (e.cancelable) e.preventDefault();
-        if (e.touches.length !== 1) return;
 
         const t = e.touches[0];
         state.panX = state.panStartX + (t.clientX - state.startX);
@@ -939,20 +969,21 @@
         render(false);
       }, { passive: false });
 
-      function endTouchDrag() {
-        if (!state.isDragging) return;
-        state.isDragging = false;
-        container.classList.remove("dragging");
-        render(true);
-      }
+      container.addEventListener("touchend", (e) => {
+        if (state.scale > 1) e.stopPropagation();
+        cancelDrag();
+      }, { passive: true });
 
-      container.addEventListener("touchend", endTouchDrag, { passive: true });
-      container.addEventListener("touchcancel", endTouchDrag, { passive: true });
+      container.addEventListener("touchcancel", (e) => {
+        if (state.scale > 1) e.stopPropagation();
+        cancelDrag();
+      }, { passive: true });
 
       // PC 마우스 드래그
       container.addEventListener("mousedown", (e) => {
-        if (e.button !== 0 || e.target.closest(".zoom-controls") || state.scale <= 1) return;
+        if (e.button !== 0 || e.target.closest(".zoom-controls, .expand-btn") || state.scale <= 1) return;
         e.preventDefault();
+        e.stopPropagation();
         state.isDragging = true;
         state.startX = e.clientX;
         state.startY = e.clientY;
@@ -969,14 +1000,13 @@
         render(false);
       });
 
-      window.addEventListener("mouseup", () => {
-        if (!state.isDragging) return;
-        state.isDragging = false;
-        container.classList.remove("dragging");
-        render(true);
+      window.addEventListener("mouseup", cancelDrag);
+      window.addEventListener("blur", cancelDrag);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) cancelDrag();
       });
 
-      return { setZoom, reset };
+      return { setZoom, reset, cancelDrag };
     }
 
     const pageTitle = document.getElementById("pageTitle");
@@ -1029,6 +1059,7 @@
     function openFullscreenImage() {
       const currentSrc = modalMainImg.getAttribute("src");
       if (!currentSrc) return;
+      modalZoom.cancelDrag();
       fsZoom.reset();
       fsImg.src = currentSrc;
       fullscreenViewer.classList.add("open");
@@ -1036,6 +1067,7 @@
     }
 
     function closeFullscreenImage() {
+      fsZoom.cancelDrag();
       fullscreenViewer.classList.remove("open");
       fullscreenViewer.setAttribute("aria-hidden", "true");
       fsZoom.reset();
@@ -1237,6 +1269,7 @@
 
     function closeModal() {
       closeFullscreenImage();
+      modalZoom.cancelDrag();
       modal.classList.remove("open");
       document.body.classList.remove("modal-open");
       currentModalNum = null;
