@@ -6,7 +6,13 @@ window.LOOKBOOK_CONFIG = {
   DEFAULT_FB_ID: "mjmingoo",
 
   // [브랜드 표기] 카탈로그 내 안내 문구에 노출되는 페이지명
-  FB_PAGE_NAME: "오늘의픽",
+  FB_PAGE_NAME: "TodayPick",
+
+  // [링크 미리보기(OG) 설정] 카카오톡·메신저 공유 시 노출되는 제목·설명·이미지(./img/ 영문 jpg)
+  OG_TITLE: "TodayPick — Fashion Product Catalog",
+  OG_DESCRIPTION: "TodayPick Apparel & Fashion Lookbook Catalog",
+  OG_IMAGE: "./img/og-preview.jpg",
+  OG_URL: "",
 
   // [접속 및 상품 조회 로그 웹훅] 구글 Apps Script 웹 앱 URL 입력 (비워 두면 기록 안 함)
   TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbzewC-S-4d5hfbBYTFlI6UsAsd2BjVlj6AHhUgEBKpw5q7ADMPNC787ehdiwGz51WuiYQ/exec",
@@ -40,8 +46,8 @@ window.LOOKBOOK_CONFIG = {
   LANGUAGES: {
     th: {
       label: "ไทย",
-      pageTitle: "วันนี้เลือกอะไรดี — แคตตาล็อกสินค้า",
-      title: "วันนี้เลือกอะไรดี",
+      pageTitle: "TodayPick — แคตตาล็อกสินค้าแฟชั่น",
+      title: "TodayPick",
       count: "ทั้งหมด {n} รายการ",
       loading: "กำลังโหลด...",
       empty: "ยังไม่มีรูปภาพในหมวดหมู่นี้",
@@ -75,8 +81,8 @@ window.LOOKBOOK_CONFIG = {
 
     en: {
       label: "EN",
-      pageTitle: "Today's Pick — Product Catalog",
-      title: "Today's Pick",
+      pageTitle: "TodayPick — Product Catalog",
+      title: "TodayPick",
       count: "{n} items total",
       loading: "Loading...",
       empty: "No photos in this category yet.",
@@ -110,8 +116,8 @@ window.LOOKBOOK_CONFIG = {
 
     ko: {
       label: "한국어",
-      pageTitle: "오늘의픽 — 상품 카탈로그",
-      title: "오늘의픽",
+      pageTitle: "TodayPick — 상품 카탈로그",
+      title: "TodayPick",
       count: "총 {n}개 상품",
       loading: "불러오는 중...",
       empty: "이 카테고리에 등록된 사진이 없습니다.",

@@ -3,7 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title></title>
+  <title>TodayPick — Fashion Product Catalog</title>
+  <meta name="description" content="TodayPick Apparel & Fashion Lookbook Catalog" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="TodayPick — Fashion Product Catalog" />
+  <meta property="og:description" content="TodayPick Apparel & Fashion Lookbook Catalog" />
+  <meta property="og:image" content="./img/og-preview.jpg" />
+  <meta property="og:url" content="" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TodayPick — Fashion Product Catalog" />
+  <meta name="twitter:description" content="TodayPick Apparel & Fashion Lookbook Catalog" />
+  <meta name="twitter:image" content="./img/og-preview.jpg" />
   <style>
     :root {
       --bg: #0f1115;
@@ -824,6 +834,47 @@
   <script src="./config.js"></script>
   <script>
     const APP_CFG = window.LOOKBOOK_CONFIG || {};
+
+    function toAbsoluteUrl(rawUrl) {
+      const trimmed = String(rawUrl || "").trim();
+      if (!trimmed) return "";
+      try {
+        return new URL(trimmed, window.location.href).href;
+      } catch (_) {
+        return trimmed;
+      }
+    }
+
+    function setMetaContent(selector, attrName, value) {
+      if (!value) return;
+      let el = document.querySelector(selector);
+      if (!el) {
+        el = document.createElement("meta");
+        const parts = selector.match(/\[([^=]+)="([^"]+)"\]/);
+        if (parts) {
+          el.setAttribute(parts[1], parts[2]);
+        }
+        document.head.appendChild(el);
+      }
+      el.setAttribute(attrName, value);
+    }
+
+    (function applyOgMetadata() {
+      const ogTitle = String(APP_CFG.OG_TITLE || "TodayPick — Fashion Product Catalog").trim();
+      const ogDesc = String(APP_CFG.OG_DESCRIPTION || "TodayPick Apparel & Fashion Lookbook Catalog").trim();
+      const ogImage = toAbsoluteUrl(APP_CFG.OG_IMAGE || "./img/og-preview.jpg");
+      const ogUrl = toAbsoluteUrl(APP_CFG.OG_URL || window.location.href.split("?")[0]);
+
+      setMetaContent('meta[name="description"]', "content", ogDesc);
+      setMetaContent('meta[property="og:title"]', "content", ogTitle);
+      setMetaContent('meta[property="og:description"]', "content", ogDesc);
+      setMetaContent('meta[property="og:image"]', "content", ogImage);
+      setMetaContent('meta[property="og:url"]', "content", ogUrl);
+      setMetaContent('meta[name="twitter:title"]', "content", ogTitle);
+      setMetaContent('meta[name="twitter:description"]', "content", ogDesc);
+      setMetaContent('meta[name="twitter:image"]', "content", ogImage);
+    })();
+
     const LANGUAGES = APP_CFG.LANGUAGES || {};
     const langCodes = Object.keys(LANGUAGES);
 
