@@ -50,7 +50,7 @@ window.LOOKBOOK_CONFIG = {
       soldOutFbBtn: "สินค้าหมด — สอบถามทาง Facebook",
       tiktokCopyBtn: "คัดลอกข้อความสินค้า {n}",       // TikTok 인앱 환경 문의 문구 복사 버튼
       tiktokCopiedBtn: "คัดลอกข้อความสินค้า {n} แล้ว", // TikTok 인앱 환경 복사 완료 상태 버튼
-      msgText: "สอบถามรหัสสินค้า {n} ค่ะ/ครับ",        // 클립보드에 복사되는 실제 고객 문의 문구
+      msgText: "สอบถามรหัสสินค้า {n} ค่ะ/ครับ (ไซส์: )", // 클립보드에 복사되는 실제 고객 문의 문구
       contactGuide: "เฟซบุ๊ก {contact} หรือ {tiktok}",
       tiktokHighlight: "ข้อความ TikTok",
       themeToggle: "สลับธีมมืด/สว่าง",
@@ -85,7 +85,7 @@ window.LOOKBOOK_CONFIG = {
       soldOutFbBtn: "Sold Out — Inquire on Facebook",
       tiktokCopyBtn: "Copy {n} Inquiry Text",       // TikTok webview inquiry copy button label
       tiktokCopiedBtn: "{n} Inquiry Text Copied", // TikTok webview copied confirmation label
-      msgText: "Hi, I'd like to ask about item {n}.", // Clipboard inquiry template
+      msgText: "Hi, I'd like to ask about item {n}. (Size: )", // Clipboard inquiry template
       contactGuide: "Facebook {contact} or {tiktok}",
       tiktokHighlight: "TikTok Message",
       themeToggle: "Toggle dark/light theme",
@@ -120,7 +120,7 @@ window.LOOKBOOK_CONFIG = {
       soldOutFbBtn: "품절 — Facebook으로 문의하기",      // 품절 상품 문의 유도 버튼 텍스트
       tiktokCopyBtn: "{n} 상품 문의 문구복사",        // TikTok 인앱 문의 문구 복사 버튼 텍스트
       tiktokCopiedBtn: "{n} 상품 문의 문구복사 완료",  // TikTok 인앱 복사 완료 상태 버튼 텍스트
-      msgText: "{n}번 상품 문의드립니다.",                 // 고객이 붙여넣기 할 실제 문의 문구 템플릿
+      msgText: "{n}번 상품 문의드립니다. (사이즈: )",      // 클립보드에 복사되는 실제 고객 문의 문구 템플릿
       contactGuide: "페이스북 {contact} 또는 {tiktok}",  // 모달 하단 문의 채널 안내 문구
       tiktokHighlight: "틱톡 메세지",
       themeToggle: "다크/라이트 모드 전환",
