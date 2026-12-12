@@ -1385,6 +1385,7 @@
       const activeContact = getActiveContactName();
       const badgeType = getItemBadgeType(currentModalCode);
       const isSoldOut = badgeType === "soldout";
+      const inTikTok = isTikTokEnv();
 
       modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalCode });
 
@@ -1403,28 +1404,36 @@
         { n: currentModalCode, page: activePage, contact: activeContact }
       );
 
-      const baseBtnText = isSoldOut
-        ? (t.soldOutFbBtn || t.fbBtn || "")
-        : (t.fbBtn || "");
-
-      if (isTikTokEnv()) {
-        actionBtn.removeAttribute("href");
-        actionBtn.removeAttribute("target");
-      } else {
-        actionBtn.href = buildFacebookPageUrl(activeFbId);
-        actionBtn.target = "_blank";
-      }
-
-      const copiedText = formatTemplate(t.tiktokCopiedBtn || "", {
+      const templateVars = {
         n: currentModalCode,
         page: activePage,
         contact: activeContact
-      });
+      };
 
-      actionBtn.textContent = isCopiedState
-        ? (copiedText || baseBtnText)
-        : baseBtnText;
-      actionBtn.classList.toggle("copied", isCopiedState);
+      const defaultFbText = formatTemplate(
+        isSoldOut ? (t.soldOutFbBtn || t.fbBtn || "") : (t.fbBtn || ""),
+        templateVars
+      );
+      const tiktokReadyText = formatTemplate(
+        t.tiktokCopyBtn || defaultFbText,
+        templateVars
+      );
+      const tiktokDoneText = formatTemplate(
+        t.tiktokCopiedBtn || tiktokReadyText,
+        templateVars
+      );
+
+      if (inTikTok) {
+        actionBtn.removeAttribute("href");
+        actionBtn.removeAttribute("target");
+        actionBtn.textContent = isCopiedState ? tiktokDoneText : tiktokReadyText;
+        actionBtn.classList.toggle("copied", isCopiedState);
+      } else {
+        actionBtn.href = buildFacebookPageUrl(activeFbId);
+        actionBtn.target = "_blank";
+        actionBtn.textContent = defaultFbText;
+        actionBtn.classList.remove("copied");
+      }
     }
 
     function getCategoryLabel(cat, lang = currentLang) {
@@ -1499,10 +1508,11 @@
 
       const msg = getCurrentItemMessage(currentModalCode);
       await copyToClipboard(msg);
-      isCopiedState = true;
-      syncModalUI();
 
-      if (!isTikTokEnv()) {
+      if (isTikTokEnv()) {
+        isCopiedState = true;
+        syncModalUI();
+      } else {
         const targetUrl = buildFacebookPageUrl(getActiveFbId());
         window.open(targetUrl, "_blank", "noopener,noreferrer");
       }
