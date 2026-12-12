@@ -802,7 +802,7 @@
       </div>
       <div class="thumbs" id="thumbList"></div>
       <div class="modal-actions">
-        <a class="action-btn" id="actionBtn" href="#" target="_blank" rel="noopener noreferrer"></a>
+        <a class="action-btn" id="actionBtn" href="#"></a>
         <div class="sub-hint" id="subHintText"></div>
       </div>
     </div>
@@ -984,7 +984,6 @@
       }
     })();
 
-    // 추적 범위: page_view(접속) / item_open(상품 선택) / inquiry_click(문의·복사 클릭)
     let lastTrackedOpenCode = null;
 
     function sendTrackEvent(eventName, extra = {}) {
@@ -1104,8 +1103,8 @@
     }
 
     function buildFacebookPageUrl(fbId) {
-      const cleanId = encodeURIComponent(fbId);
-      return `https://www.facebook.com/${cleanId}`;
+      const cleanId = encodeURIComponent(String(fbId || "").trim());
+      return cleanId ? `https://m.me/${cleanId}` : "";
     }
 
     async function copyToClipboard(text) {
@@ -1480,12 +1479,10 @@
 
       if (inTikTok) {
         actionBtn.removeAttribute("href");
-        actionBtn.removeAttribute("target");
         actionBtn.textContent = isCopiedState ? tiktokDoneText : tiktokReadyText;
         actionBtn.classList.toggle("copied", isCopiedState);
       } else {
-        actionBtn.href = buildFacebookPageUrl(activeFbId);
-        actionBtn.target = "_blank";
+        actionBtn.href = buildFacebookPageUrl(activeFbId) || "#";
         actionBtn.textContent = defaultFbText;
         actionBtn.classList.remove("copied");
       }
@@ -1571,7 +1568,9 @@
         syncModalUI();
       } else {
         const targetUrl = buildFacebookPageUrl(getActiveFbId());
-        window.open(targetUrl, "_blank", "noopener,noreferrer");
+        if (targetUrl) {
+          window.location.href = targetUrl;
+        }
       }
     });
 
