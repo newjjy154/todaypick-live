@@ -1415,8 +1415,14 @@
         actionBtn.target = "_blank";
       }
 
+      const copiedText = formatTemplate(t.tiktokCopiedBtn || "", {
+        n: currentModalCode,
+        page: activePage,
+        contact: activeContact
+      });
+
       actionBtn.textContent = isCopiedState
-        ? (t.tiktokCopiedBtn || baseBtnText)
+        ? (copiedText || baseBtnText)
         : baseBtnText;
       actionBtn.classList.toggle("copied", isCopiedState);
     }
