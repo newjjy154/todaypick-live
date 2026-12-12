@@ -984,6 +984,9 @@
       }
     })();
 
+    // 추적 범위: page_view(접속) / item_open(상품 선택) / inquiry_click(문의·복사 클릭)
+    let lastTrackedOpenCode = null;
+
     function sendTrackEvent(eventName, extra = {}) {
       const url = String(APP_CFG.TRACK_WEBHOOK_URL || "").trim();
       if (!url) return;
@@ -1714,7 +1717,10 @@
       closeFullscreenImage();
       modalZoom.reset();
 
-      sendTrackEvent("item_open", { itemCode: code });
+      if (lastTrackedOpenCode !== code) {
+        lastTrackedOpenCode = code;
+        sendTrackEvent("item_open", { itemCode: code });
+      }
 
       const encodedFirst = encodePathSegments(firstSrc);
       modalMainImg.src = encodedFirst;
@@ -1769,7 +1775,7 @@
     renderLanguageButtons();
     renderCategoryButtons();
     applyLanguage(currentLang);
-    sendTrackEvent("page_view");
+    sendTrackEvent("page_view", { category: "" });
     selectCategory(currentCatId);
   </script>
 </body>
