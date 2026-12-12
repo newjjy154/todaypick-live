@@ -970,6 +970,55 @@
         || /tiktok\.com/i.test(ref);
     }
 
+    const SESSION_ID = (() => {
+      try {
+        const key = "todaypick_session_id";
+        let id = sessionStorage.getItem(key);
+        if (!id) {
+          id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+          sessionStorage.setItem(key, id);
+        }
+        return id;
+      } catch (_) {
+        return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      }
+    })();
+
+    function sendTrackEvent(eventName, extra = {}) {
+      const url = String(APP_CFG.TRACK_WEBHOOK_URL || "").trim();
+      if (!url) return;
+
+      const bodyObj = {
+        event: String(eventName || ""),
+        itemCode: extra.itemCode ? String(extra.itemCode) : "",
+        category: extra.category !== undefined ? String(extra.category) : String(currentCatId || ""),
+        lang: String(currentLang || ""),
+        env: isTikTokEnv() ? "tiktok" : "web",
+        sessionId: SESSION_ID,
+        path: window.location.pathname || "/",
+        referrer: document.referrer || ""
+      };
+
+      const jsonStr = JSON.stringify(bodyObj);
+
+      try {
+        if (navigator.sendBeacon) {
+          const blob = new Blob([jsonStr], { type: "text/plain;charset=UTF-8" });
+          if (navigator.sendBeacon(url, blob)) return;
+        }
+      } catch (_) {}
+
+      try {
+        fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          keepalive: true,
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: jsonStr
+        }).catch(() => {});
+      } catch (_) {}
+    }
+
     let visibleItems = [];
     let totalItemCount = null;
     let currentModalCode = null;
@@ -1506,8 +1555,10 @@
       if (currentModalCode === null) return;
       e.preventDefault();
 
-      const msg = getCurrentItemMessage(currentModalCode);
+      const code = currentModalCode;
+      const msg = getCurrentItemMessage(code);
       await copyToClipboard(msg);
+      sendTrackEvent("inquiry_click", { itemCode: code });
 
       if (isTikTokEnv()) {
         isCopiedState = true;
@@ -1663,6 +1714,8 @@
       closeFullscreenImage();
       modalZoom.reset();
 
+      sendTrackEvent("item_open", { itemCode: code });
+
       const encodedFirst = encodePathSegments(firstSrc);
       modalMainImg.src = encodedFirst;
       thumbList.innerHTML = "";
@@ -1716,6 +1769,7 @@
     renderLanguageButtons();
     renderCategoryButtons();
     applyLanguage(currentLang);
+    sendTrackEvent("page_view");
     selectCategory(currentCatId);
   </script>
 </body>

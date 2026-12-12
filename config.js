@@ -9,6 +9,11 @@ window.LOOKBOOK_CONFIG = {
   FB_PAGE_NAME: "오늘의픽",
   FB_CONTACT_NAME: "MJ Min",
 
+  // [접속 및 상품 조회 로그 웹훅] 구글 Apps Script 웹 앱 URL 입력 (비워 두면 기록 안 함)
+  TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbyAEzrAjpk29YZuZHrcAvtBG4s45LtLN6iqcC11uNaq0hopPQaHqjNzMlVF9ydkADiIOQ/exec",
+
+// AKfycbyAEzrAjpk29YZuZHrcAvtBG4s45LtLN6iqcC11uNaq0hopPQaHqjNzMlVF9ydkADiIOQ
+
   // [상품 번호 탐색 한도] 각 카테고리에서 스캔할 최대 순번 (예: 60 설정 시 1번~60번 상품까지 자동 탐색)
   MAX_ITEMS: 60,
 
@@ -48,9 +53,9 @@ window.LOOKBOOK_CONFIG = {
       soldOutBadge: "SOLD OUT",
       fbBtn: "สอบถามทาง Facebook",
       soldOutFbBtn: "สินค้าหมด — สอบถามทาง Facebook",
-      tiktokCopyBtn: "คัดลอกข้อความสินค้า {n}",       // TikTok 인앱 환경 문의 문구 복사 버튼
-      tiktokCopiedBtn: "คัดลอกข้อความสินค้า {n} แล้ว", // TikTok 인앱 환경 복사 완료 상태 버튼
-      msgText: "สอบถามรหัสสินค้า {n} ค่ะ/ครับ (ไซส์: )", // 클립보드에 복사되는 실제 고객 문의 문구
+      tiktokCopyBtn: "คัดลอกข้อความสินค้า {n}",
+      tiktokCopiedBtn: "คัดลอกข้อความสินค้า {n} แล้ว",
+      msgText: "สอบถามรหัสสินค้า {n} ค่ะ/ครับ (ไซส์: )",
       contactGuide: "เฟซบุ๊ก {contact} หรือ {tiktok}",
       tiktokHighlight: "ข้อความ TikTok",
       themeToggle: "สลับธีมมืด/สว่าง",
@@ -83,9 +88,9 @@ window.LOOKBOOK_CONFIG = {
       soldOutBadge: "SOLD OUT",
       fbBtn: "Inquire on Facebook",
       soldOutFbBtn: "Sold Out — Inquire on Facebook",
-      tiktokCopyBtn: "Copy {n} Inquiry Text",       // TikTok webview inquiry copy button label
-      tiktokCopiedBtn: "{n} Inquiry Text Copied", // TikTok webview copied confirmation label
-      msgText: "Hi, I'd like to ask about item {n}. (Size: )", // Clipboard inquiry template
+      tiktokCopyBtn: "Copy {n} Inquiry Text",
+      tiktokCopiedBtn: "{n} Inquiry Text Copied",
+      msgText: "Hi, I'd like to ask about item {n}. (Size: )",
       contactGuide: "Facebook {contact} or {tiktok}",
       tiktokHighlight: "TikTok Message",
       themeToggle: "Toggle dark/light theme",
@@ -108,20 +113,20 @@ window.LOOKBOOK_CONFIG = {
 
     ko: {
       label: "한국어",
-      pageTitle: "오늘의픽 — 상품 카탈로그",                  // 브라우저 타이틀
-      title: "오늘의픽",                                  // 헤더 브랜드명
-      count: "총 {n}개 상품",                             // 총 상품 수량 표기 포맷
+      pageTitle: "오늘의픽 — 상품 카탈로그",
+      title: "오늘의픽",
+      count: "총 {n}개 상품",
       loading: "불러오는 중...",
       empty: "이 카테고리에 등록된 사진이 없습니다.",
-      itemTitle: "{n}",                                 // 상품 상세 모달 코드 표기
-      newBadge: "NEW",                                  // 신상 배지 텍스트
-      soldOutBadge: "품절",                             // 품절 배지 텍스트
-      fbBtn: "Facebook으로 문의하기",                   // 일반 브라우저 문의 유도 버튼 텍스트
-      soldOutFbBtn: "품절 — Facebook으로 문의하기",      // 품절 상품 문의 유도 버튼 텍스트
-      tiktokCopyBtn: "{n} 상품 문의 문구복사",        // TikTok 인앱 문의 문구 복사 버튼 텍스트
-      tiktokCopiedBtn: "{n} 상품 문의 문구복사 완료",  // TikTok 인앱 복사 완료 상태 버튼 텍스트
-      msgText: "{n}번 상품 문의드립니다. (사이즈: )",      // 클립보드에 복사되는 실제 고객 문의 문구 템플릿
-      contactGuide: "페이스북 {contact} 또는 {tiktok}",  // 모달 하단 문의 채널 안내 문구
+      itemTitle: "{n}",
+      newBadge: "NEW",
+      soldOutBadge: "품절",
+      fbBtn: "Facebook으로 문의하기",
+      soldOutFbBtn: "품절 — Facebook으로 문의하기",
+      tiktokCopyBtn: "{n} 상품 문의 문구복사",
+      tiktokCopiedBtn: "{n} 상품 문의 문구복사 완료",
+      msgText: "{n}번 상품 문의드립니다. (사이즈: )",
+      contactGuide: "페이스북 {contact} 또는 {tiktok}",
       tiktokHighlight: "틱톡 메세지",
       themeToggle: "다크/라이트 모드 전환",
       zoomIn: "확대",
