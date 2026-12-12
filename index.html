@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>TodayPick LIVE LOOKBOOK</title>
+  <title></title>
   <style>
     :root {
       --bg: #0f1115;
@@ -20,6 +20,11 @@
       --cta-text: #eef2f7;
       --btn-press-active: rgba(255, 255, 255, 0.28);
       --success: #10b981;
+      --soldout-bg: #dc2626;
+      --soldout-text: #ffffff;
+      --new-bg: linear-gradient(125deg, #fff1b8 0%, #f5cf63 26%, #d9a726 52%, #fff3c4 76%, #c69016 100%);
+      --new-border: rgba(255, 248, 214, 0.85);
+      --new-text: #1b1404;
       --border: #2a2f3a;
       --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
       --hint-bg: rgba(255, 255, 255, 0.04);
@@ -47,6 +52,11 @@
         --cta-text: #ffffff;
         --btn-press-active: rgba(255, 255, 255, 0.28);
         --success: #0d9468;
+        --soldout-bg: #dc2626;
+        --soldout-text: #ffffff;
+        --new-bg: linear-gradient(125deg, #fff1b8 0%, #f5cf63 26%, #d9a726 52%, #fff3c4 76%, #c69016 100%);
+        --new-border: rgba(180, 130, 18, 0.55);
+        --new-text: #1b1404;
         --border: rgba(20, 20, 22, 0.09);
         --card-shadow: 0 10px 30px rgba(20, 20, 22, 0.08);
         --hint-bg: #f6f7f9;
@@ -74,6 +84,11 @@
       --cta-text: #ffffff;
       --btn-press-active: rgba(255, 255, 255, 0.28);
       --success: #0d9468;
+      --soldout-bg: #dc2626;
+      --soldout-text: #ffffff;
+      --new-bg: linear-gradient(125deg, #fff1b8 0%, #f5cf63 26%, #d9a726 52%, #fff3c4 76%, #c69016 100%);
+      --new-border: rgba(180, 130, 18, 0.55);
+      --new-text: #1b1404;
       --border: rgba(20, 20, 22, 0.09);
       --card-shadow: 0 10px 30px rgba(20, 20, 22, 0.08);
       --hint-bg: #f6f7f9;
@@ -100,6 +115,11 @@
       --cta-text: #eef2f7;
       --btn-press-active: rgba(255, 255, 255, 0.28);
       --success: #10b981;
+      --soldout-bg: #dc2626;
+      --soldout-text: #ffffff;
+      --new-bg: linear-gradient(125deg, #fff1b8 0%, #f5cf63 26%, #d9a726 52%, #fff3c4 76%, #c69016 100%);
+      --new-border: rgba(255, 248, 214, 0.85);
+      --new-text: #1b1404;
       --border: #2a2f3a;
       --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
       --hint-bg: rgba(255, 255, 255, 0.04);
@@ -277,9 +297,13 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.2s ease;
+      transition: transform 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
     }
     .item:active img { transform: scale(0.98); }
+    .item.is-soldout img {
+      opacity: 0.65;
+      filter: grayscale(20%);
+    }
     .item .num-tag {
       position: absolute;
       top: 8px;
@@ -301,7 +325,77 @@
       border-radius: 999px;
       backdrop-filter: blur(8px);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      z-index: 2;
     }
+
+    @keyframes newShine {
+      0%, 72% {
+        transform: translateX(-140%) skewX(-24deg);
+        opacity: 0;
+      }
+      80% {
+        opacity: 0.95;
+      }
+      100% {
+        transform: translateX(220%) skewX(-24deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes newSparklePulse {
+      0%, 100% {
+        box-shadow: 0 2px 10px rgba(245, 207, 99, 0.45), 0 0 0 0 rgba(255, 241, 184, 0.55);
+      }
+      50% {
+        box-shadow: 0 3px 16px rgba(255, 223, 118, 0.85), 0 0 10px rgba(255, 243, 196, 0.55);
+      }
+    }
+
+    .item .status-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+      z-index: 2;
+      overflow: hidden;
+    }
+    .item .status-badge.soldout {
+      background: var(--soldout-bg);
+      color: var(--soldout-text);
+    }
+    .item .status-badge.new {
+      background: var(--new-bg);
+      border: 1px solid var(--new-border);
+      color: var(--new-text);
+      letter-spacing: 0.08em;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+      animation: newSparklePulse 2.4s ease-in-out infinite;
+    }
+    .item .status-badge.new::after {
+      content: "";
+      position: absolute;
+      inset: -2px 0;
+      width: 55%;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.92) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      animation: newShine 2.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
     .empty {
       max-width: 960px;
       margin: 60px auto;
@@ -345,6 +439,11 @@
       border-bottom: 1px solid var(--border);
       gap: 8px;
     }
+    .modal-top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
     .modal-top .title {
       display: inline-flex;
       align-items: center;
@@ -362,6 +461,50 @@
       letter-spacing: 0.02em;
       line-height: 1;
     }
+    .modal-status-pill {
+      position: relative;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      overflow: hidden;
+    }
+    .modal-status-pill.show {
+      display: inline-flex;
+    }
+    .modal-status-pill.soldout {
+      background: var(--soldout-bg);
+      color: var(--soldout-text);
+    }
+    .modal-status-pill.new {
+      background: var(--new-bg);
+      border: 1px solid var(--new-border);
+      color: var(--new-text);
+      letter-spacing: 0.08em;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+      animation: newSparklePulse 2.4s ease-in-out infinite;
+    }
+    .modal-status-pill.new::after {
+      content: "";
+      position: absolute;
+      inset: -2px 0;
+      width: 55%;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.92) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      animation: newShine 2.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
     .expand-btn {
       position: absolute;
       left: 12px;
@@ -628,16 +771,16 @@
 
   <header>
     <div class="header-left">
-      <h1 id="pageTitle">TodayPick</h1>
-      <span class="badge" id="countBadge">...</span>
+      <h1 id="pageTitle"></h1>
+      <span class="badge" id="countBadge"></span>
     </div>
     <div class="header-right">
-      <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="Toggle theme" title="Dark / Light mode"></button>
-      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language switch"></div>
+      <button type="button" class="theme-btn" id="themeToggleBtn"></button>
+      <div class="lang-switch" id="langSwitch" role="group"></div>
     </div>
   </header>
 
-  <nav class="cat-bar" id="catBar" aria-label="Categories"></nav>
+  <nav class="cat-bar" id="catBar"></nav>
 
   <main class="grid" id="grid"></main>
   <div class="empty" id="emptyMsg"></div>
@@ -646,23 +789,24 @@
   <div class="modal" id="modal">
     <div class="modal-box">
       <div class="modal-top">
-        <span class="title" id="modalTitle">A1</span>
-        <button type="button" class="close-btn" id="closeBtn" aria-label="Close">&times;</button>
+        <div class="modal-top-left">
+          <span class="title" id="modalTitle"></span>
+          <span class="modal-status-pill" id="modalStatusPill"></span>
+        </div>
+        <button type="button" class="close-btn" id="closeBtn">&times;</button>
       </div>
       <div class="stage-view main-view" id="mainView">
-        <img id="modalMainImg" src="" alt="Product detail" />
-        <button type="button" class="expand-btn" id="expandBtn" aria-label="Expand image">⛶</button>
+        <img id="modalMainImg" src="" alt="" />
+        <button type="button" class="expand-btn" id="expandBtn">⛶</button>
         <div class="zoom-controls" id="modalZoomControls">
-          <button type="button" class="zoom-btn" id="modalZoomOutBtn" aria-label="Zoom out">&minus;</button>
-          <span class="zoom-label" id="modalZoomLabel" title="Reset zoom">100%</span>
-          <button type="button" class="zoom-btn" id="modalZoomInBtn" aria-label="Zoom in">+</button>
+          <button type="button" class="zoom-btn" id="modalZoomOutBtn">&minus;</button>
+          <span class="zoom-label" id="modalZoomLabel"></span>
+          <button type="button" class="zoom-btn" id="modalZoomInBtn">+</button>
         </div>
       </div>
       <div class="thumbs" id="thumbList"></div>
       <div class="modal-actions">
-        <a class="action-btn" id="actionBtn" href="#" target="_blank" rel="noopener noreferrer">
-          Inquire via Facebook
-        </a>
+        <a class="action-btn" id="actionBtn" href="#" target="_blank" rel="noopener noreferrer"></a>
         <div class="sub-hint" id="subHintText"></div>
       </div>
     </div>
@@ -670,14 +814,14 @@
 
   <!-- 전체화면 이미지만 확대 보기 -->
   <div class="fullscreen-viewer" id="fullscreenViewer" aria-hidden="true">
-    <button type="button" class="fs-shrink-btn" id="fsShrinkBtn" aria-label="Back to detail">↙</button>
-    <button type="button" class="fs-close-btn" id="fsCloseBtn" aria-label="Close fullscreen">&times;</button>
+    <button type="button" class="fs-shrink-btn" id="fsShrinkBtn"></button>
+    <button type="button" class="fs-close-btn" id="fsCloseBtn">&times;</button>
     <div class="stage-view fs-stage" id="fsStage">
-      <img id="fsImg" src="" alt="Fullscreen product" />
+      <img id="fsImg" src="" alt="" />
       <div class="zoom-controls" id="fsZoomControls">
-        <button type="button" class="zoom-btn" id="fsZoomOutBtn" aria-label="Zoom out">&minus;</button>
-        <span class="zoom-label" id="fsZoomLabel" title="Reset zoom">100%</span>
-        <button type="button" class="zoom-btn" id="fsZoomInBtn" aria-label="Zoom in">+</button>
+        <button type="button" class="zoom-btn" id="fsZoomOutBtn">&minus;</button>
+        <span class="zoom-label" id="fsZoomLabel"></span>
+        <button type="button" class="zoom-btn" id="fsZoomInBtn">+</button>
       </div>
     </div>
   </div>
@@ -690,7 +834,27 @@
 
     const CATEGORIES = Array.isArray(APP_CFG.CATEGORIES) && APP_CFG.CATEGORIES.length > 0
       ? APP_CFG.CATEGORIES
-      : [{ id: "all", folder: null, includeAllFolders: true, label: { th: "ทั้งหมด", en: "All", ko: "전체" } }];
+      : [{ id: "all", folder: null, includeAllFolders: true, label: {} }];
+
+    const SOLD_OUT_SET = new Set(
+      (Array.isArray(APP_CFG.SOLD_OUT) ? APP_CFG.SOLD_OUT : [])
+        .map((s) => String(s || "").trim().toUpperCase())
+        .filter(Boolean)
+    );
+
+    const NEW_ITEMS_SET = new Set(
+      (Array.isArray(APP_CFG.NEW_ITEMS) ? APP_CFG.NEW_ITEMS : [])
+        .map((s) => String(s || "").trim().toUpperCase())
+        .filter(Boolean)
+    );
+
+    function getItemBadgeType(code) {
+      const normalized = String(code || "").trim().toUpperCase();
+      if (!normalized) return null;
+      if (SOLD_OUT_SET.has(normalized)) return "soldout";
+      if (NEW_ITEMS_SET.has(normalized)) return "new";
+      return null;
+    }
 
     const params = new URLSearchParams(window.location.search);
 
@@ -711,7 +875,7 @@
       if (baseCode === "ko" && LANGUAGES.ko) return "ko";
       if (baseCode === "en" && LANGUAGES.en) return "en";
 
-      return LANGUAGES.en ? "en" : (langCodes[0] || "en");
+      return LANGUAGES.en ? "en" : (langCodes[0] || "");
     }
 
     let currentLang = detectInitialLanguage();
@@ -734,8 +898,12 @@
     }
 
     function syncThemeButtonIcon() {
+      const t = LANGUAGES[currentLang] || {};
       const current = getEffectiveTheme();
       themeToggleBtn.innerHTML = current === "dark" ? SUN_SVG : MOON_SVG;
+      const label = t.themeToggle || "";
+      themeToggleBtn.setAttribute("aria-label", label);
+      themeToggleBtn.setAttribute("title", label);
     }
 
     function applyThemePreference(pref) {
@@ -817,14 +985,14 @@
       const queryPage = params.get("page");
       return (queryPage && queryPage.trim())
         ? queryPage.trim()
-        : (APP_CFG.FB_PAGE_NAME || getActiveFbId() || "TodayPick");
+        : (APP_CFG.FB_PAGE_NAME || getActiveFbId() || "");
     }
 
     function getActiveContactName() {
       const queryContact = params.get("contact");
       return (queryContact && queryContact.trim())
         ? queryContact.trim()
-        : (APP_CFG.FB_CONTACT_NAME || getActivePageName() || "MJ Min");
+        : (APP_CFG.FB_CONTACT_NAME || getActivePageName() || "");
     }
 
     function escapeHtml(str) {
@@ -839,18 +1007,27 @@
       return String(str || "").replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : ""));
     }
 
+    function getZoomText(scale) {
+      const t = LANGUAGES[currentLang] || {};
+      const pct = Math.round(scale * 100);
+      if (t.zoomPercent) {
+        return formatTemplate(t.zoomPercent, { n: pct });
+      }
+      return `${pct}`;
+    }
+
     function updateTotalBadge(langObj) {
       const t = langObj || LANGUAGES[currentLang] || {};
       if (typeof totalItemCount === "number") {
         countBadge.textContent = formatTemplate(t.count, { n: totalItemCount });
       } else {
-        countBadge.textContent = t.loading || "...";
+        countBadge.textContent = t.loading || "";
       }
     }
 
     function getCurrentItemMessage(itemCode) {
       const t = LANGUAGES[currentLang] || {};
-      return formatTemplate(t.msgText || "Hi! Interested in Item {n}.", { n: itemCode });
+      return formatTemplate(t.msgText || "", { n: itemCode });
     }
 
     function renderHighlightedGuide(langObj, vars) {
@@ -938,11 +1115,15 @@
         if (state.panY < -maxY) state.panY = -maxY;
       }
 
+      function syncLabel() {
+        zoomLabel.textContent = getZoomText(state.scale);
+      }
+
       function render(smooth = false) {
         clampPan();
         img.classList.toggle("smooth", smooth);
         img.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0) scale(${state.scale})`;
-        zoomLabel.textContent = `${Math.round(state.scale * 100)}%`;
+        syncLabel();
         zoomOutBtn.disabled = state.scale <= MIN_SCALE;
         zoomInBtn.disabled = state.scale >= MAX_SCALE;
         container.classList.toggle("zoomed", state.scale > 1);
@@ -978,7 +1159,7 @@
         img.style.transform = "";
         container.classList.remove("dragging");
         container.classList.remove("zoomed");
-        zoomLabel.textContent = "100%";
+        syncLabel();
         zoomOutBtn.disabled = true;
         zoomInBtn.disabled = false;
       }
@@ -1078,7 +1259,7 @@
         if (document.hidden) cancelDrag();
       });
 
-      return { setZoom, reset, cancelDrag };
+      return { setZoom, reset, cancelDrag, syncLabel };
     }
 
     const pageTitle = document.getElementById("pageTitle");
@@ -1089,6 +1270,7 @@
     const emptyMsg = document.getElementById("emptyMsg");
     const modal = document.getElementById("modal");
     const modalTitle = document.getElementById("modalTitle");
+    const modalStatusPill = document.getElementById("modalStatusPill");
     const expandBtn = document.getElementById("expandBtn");
     const mainView = document.getElementById("mainView");
     const modalMainImg = document.getElementById("modalMainImg");
@@ -1165,31 +1347,68 @@
       closeFullscreenImage();
     });
 
+    function syncStaticLabels(langObj) {
+      const t = langObj || LANGUAGES[currentLang] || {};
+      if (t.pageTitle) document.title = t.pageTitle;
+      if (t.zoomIn) {
+        modalZoomInBtn.setAttribute("aria-label", t.zoomIn);
+        fsZoomInBtn.setAttribute("aria-label", t.zoomIn);
+      }
+      if (t.zoomOut) {
+        modalZoomOutBtn.setAttribute("aria-label", t.zoomOut);
+        fsZoomOutBtn.setAttribute("aria-label", t.zoomOut);
+      }
+      if (t.zoomReset) {
+        modalZoomLabel.setAttribute("title", t.zoomReset);
+        fsZoomLabel.setAttribute("title", t.zoomReset);
+      }
+      if (t.expandImg) expandBtn.setAttribute("aria-label", t.expandImg);
+      if (t.shrinkImg) fsShrinkBtn.setAttribute("aria-label", t.shrinkImg);
+      if (t.shrinkIcon !== undefined) fsShrinkBtn.textContent = t.shrinkIcon;
+      if (t.closeModal) {
+        closeBtn.setAttribute("aria-label", t.closeModal);
+        fsCloseBtn.setAttribute("aria-label", t.closeModal);
+      }
+      modalZoom.syncLabel();
+      fsZoom.syncLabel();
+    }
+
     function syncModalUI() {
       if (currentModalCode === null) return;
       const t = LANGUAGES[currentLang] || {};
       const activeFbId = getActiveFbId();
       const activePage = getActivePageName();
       const activeContact = getActiveContactName();
+      const badgeType = getItemBadgeType(currentModalCode);
+      const isSoldOut = badgeType === "soldout";
 
       modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalCode });
 
-      subHintText.innerHTML = renderHighlightedGuide(t, {
-        n: currentModalCode,
-        page: activePage,
-        contact: activeContact
-      });
+      modalStatusPill.classList.remove("show", "soldout", "new");
+      modalStatusPill.textContent = "";
+      if (badgeType === "soldout") {
+        modalStatusPill.textContent = t.soldOutBadge || "";
+        modalStatusPill.classList.add("show", "soldout");
+      } else if (badgeType === "new") {
+        modalStatusPill.textContent = t.newBadge || "";
+        modalStatusPill.classList.add("show", "new");
+      }
+
+      subHintText.innerHTML = renderHighlightedGuide(
+        t,
+        { n: currentModalCode, page: activePage, contact: activeContact }
+      );
 
       if (isTikTokEnv()) {
         actionBtn.removeAttribute("href");
         actionBtn.removeAttribute("target");
         actionBtn.textContent = isCopiedState
-          ? formatTemplate(t.tiktokCopiedBtn || "Please message Facebook {contact} or DM on TikTok.", {
+          ? formatTemplate(t.tiktokCopiedBtn || "", {
               n: currentModalCode,
               page: activePage,
               contact: activeContact
             })
-          : formatTemplate(t.tiktokCopyBtn || "Copy {n}", {
+          : formatTemplate(t.tiktokCopyBtn || "", {
               n: currentModalCode,
               page: activePage,
               contact: activeContact
@@ -1199,12 +1418,12 @@
         actionBtn.href = buildFacebookPageUrl(activeFbId);
         actionBtn.target = "_blank";
         actionBtn.textContent = isCopiedState
-          ? formatTemplate(t.tiktokCopiedBtn || "Please message Facebook {contact} or DM on TikTok.", {
+          ? formatTemplate(t.tiktokCopiedBtn || "", {
               n: currentModalCode,
               page: activePage,
               contact: activeContact
             })
-          : (t.fbBtn || "Facebook");
+          : (isSoldOut ? (t.soldOutFbBtn || t.fbBtn || "") : (t.fbBtn || ""));
         actionBtn.classList.toggle("copied", isCopiedState);
       }
     }
@@ -1246,7 +1465,9 @@
       document.documentElement.lang = lang;
       const t = LANGUAGES[lang];
 
-      pageTitle.textContent = t.title || "TodayPick";
+      syncStaticLabels(t);
+      syncThemeButtonIcon();
+      pageTitle.textContent = t.title || "";
       emptyMsg.textContent = t.empty || "";
       updateTotalBadge(t);
 
@@ -1258,6 +1479,8 @@
         const cat = CATEGORIES.find((c) => c.id === btn.dataset.catId);
         if (cat) btn.textContent = getCategoryLabel(cat);
       });
+
+      renderGridItems();
 
       if (currentModalCode !== null && modal.classList.contains("open")) {
         syncModalUI();
@@ -1354,6 +1577,37 @@
       return loadFolderItems(cat.folder || null, cat.prefix || "");
     }
 
+    function renderGridItems() {
+      grid.innerHTML = "";
+      if (visibleItems.length === 0) {
+        emptyMsg.style.display = "block";
+        return;
+      }
+      emptyMsg.style.display = "none";
+
+      const t = LANGUAGES[currentLang] || {};
+      visibleItems.forEach((item) => {
+        const badgeType = getItemBadgeType(item.code);
+        const card = document.createElement("div");
+        card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
+
+        let badgeHtml = "";
+        if (badgeType === "soldout") {
+          badgeHtml = `<span class="status-badge soldout">${escapeHtml(t.soldOutBadge || "")}</span>`;
+        } else if (badgeType === "new") {
+          badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
+        }
+
+        card.innerHTML = `
+          <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" loading="lazy" />
+          <span class="num-tag">${escapeHtml(item.code)}</span>
+          ${badgeHtml}
+        `;
+        card.addEventListener("click", () => openModal(item));
+        grid.appendChild(card);
+      });
+    }
+
     async function selectCategory(catId) {
       const cat = CATEGORIES.find((c) => c.id === catId) || CATEGORIES[0];
       currentCatId = cat.id;
@@ -1375,26 +1629,11 @@
       visibleItems = items;
       totalItemCount = allItems.length;
       updateTotalBadge(t);
-
-      if (visibleItems.length === 0) {
-        emptyMsg.style.display = "block";
-        return;
-      }
-
-      visibleItems.forEach((item) => {
-        const card = document.createElement("div");
-        card.className = "item";
-        card.innerHTML = `
-          <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" loading="lazy" />
-          <span class="num-tag">${escapeHtml(item.code)}</span>
-        `;
-        card.addEventListener("click", () => openModal(item));
-        grid.appendChild(card);
-      });
+      renderGridItems();
     }
 
     async function openModal(item) {
-      const { num, prefix = "", stem, code, src: firstSrc, baseDir = "./img" } = item;
+      const { num, prefix = "", stem, code, src: firstSrc, baseDir = "" } = item;
       const resolvedStem = stem || formatFileStem(prefix, num);
       currentModalCode = code;
       isCopiedState = false;
