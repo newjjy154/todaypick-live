@@ -10,7 +10,7 @@ window.LOOKBOOK_CONFIG = {
   FB_CONTACT_NAME: "MJ Min",
 
   // [접속 및 상품 조회 로그 웹훅] 구글 Apps Script 웹 앱 URL 입력 (비워 두면 기록 안 함)
-  TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbyAEzrAjpk29YZuZHrcAvtBG4s45LtLN6iqcC11uNaq0hopPQaHqjNzMlVF9ydkADiIOQ/exec",
+  TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbzewC-S-4d5hfbBYTFlI6UsAsd2BjVlj6AHhUgEBKpw5q7ADMPNC787ehdiwGz51WuiYQ/exec",
 
 // AKfycbyAEzrAjpk29YZuZHrcAvtBG4s45LtLN6iqcC11uNaq0hopPQaHqjNzMlVF9ydkADiIOQ
 
