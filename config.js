@@ -2,17 +2,14 @@ window.LOOKBOOK_CONFIG = {
   // [기본 언어 설정] 최초 접속 시 파라미터·브라우저 언어가 없을 때 적용할 기본 언어 ("ko", "en", "th")
   DEFAULT_LANG: "ko",
 
-  // [외부 문의 채널 설정] 일반 웹 브라우저에서 문의하기 클릭 시 연결할 페이스북 페이지 ID
-  DEFAULT_FB_ID: "61586971110333",
+  // [외부 문의 채널 및 담당자 ID] 링크(facebook.com/ID)와 안내 문구 표기에 공통 사용
+  DEFAULT_FB_ID: "mjmingoo",
 
-// [브랜드 및 담당자 표기] 카탈로그 내 안내 문구에 노출되는 페이지명·상담 담당자명
+  // [브랜드 표기] 카탈로그 내 안내 문구에 노출되는 페이지명
   FB_PAGE_NAME: "오늘의픽",
-  FB_CONTACT_NAME: "@mjmingoo",
 
   // [접속 및 상품 조회 로그 웹훅] 구글 Apps Script 웹 앱 URL 입력 (비워 두면 기록 안 함)
   TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbzewC-S-4d5hfbBYTFlI6UsAsd2BjVlj6AHhUgEBKpw5q7ADMPNC787ehdiwGz51WuiYQ/exec",
-
-// AKfycbyAEzrAjpk29YZuZHrcAvtBG4s45LtLN6iqcC11uNaq0hopPQaHqjNzMlVF9ydkADiIOQ
 
   // [상품 번호 탐색 한도] 각 카테고리에서 스캔할 최대 순번 (예: 60 설정 시 1번~60번 상품까지 자동 탐색)
   MAX_ITEMS: 60,
@@ -39,7 +36,7 @@ window.LOOKBOOK_CONFIG = {
     { id: "D_pants", folder: "D_pants", prefix: "D" }     // 팬츠·세트 카테고리 (./img/D_pants, D1~)
   ],
 
-  // [다국어 UI 및 문의 문구 설정] {n}: 상품 코드 치환, {contact}: 담당자명 치환
+  // [다국어 UI 및 문의 문구 설정] {n}: 상품 코드 치환, {contact}: DEFAULT_FB_ID 치환
   LANGUAGES: {
     th: {
       label: "ไทย",

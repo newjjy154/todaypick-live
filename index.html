@@ -1047,7 +1047,7 @@
       const queryContact = params.get("contact");
       return (queryContact && queryContact.trim())
         ? queryContact.trim()
-        : (APP_CFG.FB_CONTACT_NAME || getActivePageName() || "");
+        : (getActiveFbId() || getActivePageName() || "");
     }
 
     function escapeHtml(str) {
