@@ -235,7 +235,6 @@
       color: var(--accent-text);
     }
 
-    /* 카테고리 메뉴 바 */
     .cat-bar {
       max-width: 960px;
       margin: 0 auto 14px;
@@ -405,7 +404,6 @@
       display: none;
     }
 
-    /* 상세 모달 */
     .modal {
       position: fixed;
       inset: 0;
@@ -701,7 +699,6 @@
       font-weight: 700;
     }
 
-    /* 전체화면 이미지 전용 뷰어 */
     .fullscreen-viewer {
       position: fixed;
       inset: 0;
@@ -785,7 +782,6 @@
   <main class="grid" id="grid"></main>
   <div class="empty" id="emptyMsg"></div>
 
-  <!-- 상세 보기 모달 -->
   <div class="modal" id="modal">
     <div class="modal-box">
       <div class="modal-top">
@@ -812,7 +808,6 @@
     </div>
   </div>
 
-  <!-- 전체화면 이미지만 확대 보기 -->
   <div class="fullscreen-viewer" id="fullscreenViewer" aria-hidden="true">
     <button type="button" class="fs-shrink-btn" id="fsShrinkBtn"></button>
     <button type="button" class="fs-close-btn" id="fsCloseBtn">&times;</button>
@@ -834,7 +829,13 @@
 
     const CATEGORIES = Array.isArray(APP_CFG.CATEGORIES) && APP_CFG.CATEGORIES.length > 0
       ? APP_CFG.CATEGORIES
-      : [{ id: "all", folder: null, includeAllFolders: true, label: {} }];
+      : [
+          { id: "all", includeAllFolders: true },
+          { id: "A_short", prefix: "A" },
+          { id: "B_long", prefix: "B" },
+          { id: "C_set_top", prefix: "C" },
+          { id: "D_pants", prefix: "D" }
+        ];
 
     const SOLD_OUT_SET = new Set(
       (Array.isArray(APP_CFG.SOLD_OUT) ? APP_CFG.SOLD_OUT : [])
@@ -875,6 +876,9 @@
       if (baseCode === "ko" && LANGUAGES.ko) return "ko";
       if (baseCode === "en" && LANGUAGES.en) return "en";
 
+      if (APP_CFG.DEFAULT_LANG && LANGUAGES[APP_CFG.DEFAULT_LANG]) {
+        return APP_CFG.DEFAULT_LANG;
+      }
       return LANGUAGES.en ? "en" : (langCodes[0] || "");
     }
 
@@ -1399,39 +1403,35 @@
         { n: currentModalCode, page: activePage, contact: activeContact }
       );
 
+      const baseBtnText = isSoldOut
+        ? (t.soldOutFbBtn || t.fbBtn || "")
+        : (t.fbBtn || "");
+
       if (isTikTokEnv()) {
         actionBtn.removeAttribute("href");
         actionBtn.removeAttribute("target");
-        actionBtn.textContent = isCopiedState
-          ? formatTemplate(t.tiktokCopiedBtn || "", {
-              n: currentModalCode,
-              page: activePage,
-              contact: activeContact
-            })
-          : formatTemplate(t.tiktokCopyBtn || "", {
-              n: currentModalCode,
-              page: activePage,
-              contact: activeContact
-            });
-        actionBtn.classList.toggle("copied", isCopiedState);
       } else {
         actionBtn.href = buildFacebookPageUrl(activeFbId);
         actionBtn.target = "_blank";
-        actionBtn.textContent = isCopiedState
-          ? formatTemplate(t.tiktokCopiedBtn || "", {
-              n: currentModalCode,
-              page: activePage,
-              contact: activeContact
-            })
-          : (isSoldOut ? (t.soldOutFbBtn || t.fbBtn || "") : (t.fbBtn || ""));
-        actionBtn.classList.toggle("copied", isCopiedState);
       }
+
+      actionBtn.textContent = isCopiedState
+        ? (t.tiktokCopiedBtn || baseBtnText)
+        : baseBtnText;
+      actionBtn.classList.toggle("copied", isCopiedState);
     }
 
-    function getCategoryLabel(cat) {
-      if (!cat || !cat.label) return cat ? cat.id : "";
-      if (typeof cat.label === "string") return cat.label;
-      return cat.label[currentLang] || cat.label.en || cat.label.th || cat.label.ko || cat.id;
+    function getCategoryLabel(cat, lang = currentLang) {
+      if (!cat) return "";
+      const t = LANGUAGES[lang] || {};
+      if (t.categoryLabels && t.categoryLabels[cat.id]) {
+        return t.categoryLabels[cat.id];
+      }
+      if (cat.label) {
+        if (typeof cat.label === "string") return cat.label;
+        return cat.label[lang] || cat.label.en || cat.label.th || cat.label.ko || cat.id;
+      }
+      return cat.id;
     }
 
     function renderCategoryButtons() {
@@ -1441,7 +1441,7 @@
         btn.type = "button";
         btn.className = "cat-btn" + (cat.id === currentCatId ? " active" : "");
         btn.dataset.catId = cat.id;
-        btn.textContent = getCategoryLabel(cat);
+        btn.textContent = getCategoryLabel(cat, currentLang);
         btn.addEventListener("click", () => selectCategory(cat.id));
         catBar.appendChild(btn);
       });
@@ -1477,7 +1477,7 @@
 
       catBar.querySelectorAll(".cat-btn").forEach((btn) => {
         const cat = CATEGORIES.find((c) => c.id === btn.dataset.catId);
-        if (cat) btn.textContent = getCategoryLabel(cat);
+        if (cat) btn.textContent = getCategoryLabel(cat, lang);
       });
 
       renderGridItems();
@@ -1501,6 +1501,13 @@
         window.open(targetUrl, "_blank", "noopener,noreferrer");
       }
     });
+
+    function resolveCategoryFolder(cat) {
+      if (!cat) return null;
+      if (cat.folder) return cat.folder;
+      if (cat.includeAllFolders) return null;
+      return cat.id || null;
+    }
 
     function buildBaseDir(folder) {
       const cleanFolder = String(folder || "").replace(/^\/+|\/+$/g, "");
@@ -1559,10 +1566,10 @@
     }
 
     async function loadAllCatalogItems() {
-      const subCats = CATEGORIES.filter((c) => Boolean(c.folder));
+      const subCats = CATEGORIES.filter((c) => !c.includeAllFolders && resolveCategoryFolder(c));
       if (subCats.length > 0) {
         const lists = await Promise.all(
-          subCats.map((c) => loadFolderItems(c.folder, c.prefix || ""))
+          subCats.map((c) => loadFolderItems(resolveCategoryFolder(c), c.prefix || ""))
         );
         return lists.flat();
       }
@@ -1574,7 +1581,7 @@
       if (cat.includeAllFolders) {
         return loadAllCatalogItems();
       }
-      return loadFolderItems(cat.folder || null, cat.prefix || "");
+      return loadFolderItems(resolveCategoryFolder(cat), cat.prefix || "");
     }
 
     function renderGridItems() {
