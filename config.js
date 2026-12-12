@@ -5,9 +5,9 @@ window.LOOKBOOK_CONFIG = {
   // [외부 문의 채널 설정] 일반 웹 브라우저에서 문의하기 클릭 시 연결할 페이스북 페이지 ID
   DEFAULT_FB_ID: "61586971110333",
 
-  // [브랜드 및 담당자 표기] 카탈로그 내 안내 문구에 노출되는 페이지명·상담 담당자명
+// [브랜드 및 담당자 표기] 카탈로그 내 안내 문구에 노출되는 페이지명·상담 담당자명
   FB_PAGE_NAME: "오늘의픽",
-  FB_CONTACT_NAME: "MJ Min",
+  FB_CONTACT_NAME: "@mjmingoo",
 
   // [접속 및 상품 조회 로그 웹훅] 구글 Apps Script 웹 앱 URL 입력 (비워 두면 기록 안 함)
   TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbzewC-S-4d5hfbBYTFlI6UsAsd2BjVlj6AHhUgEBKpw5q7ADMPNC787ehdiwGz51WuiYQ/exec",

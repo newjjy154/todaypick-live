@@ -1089,7 +1089,9 @@
     function renderHighlightedGuide(langObj, vars) {
       const rawTemplate = String(langObj.contactGuide || "");
       const ttText = String(langObj.tiktokHighlight || "");
-      const fbHtml = `<span class="hl-fb">${escapeHtml(vars.contact || "")}</span>`;
+      const fbLabel = langObj.fbGuidePrefix || "";
+      const fbCombined = [fbLabel, vars.contact || ""].filter(Boolean).join(" ");
+      const fbHtml = `<span class="hl-fb">${escapeHtml(fbCombined)}</span>`;
       const ttHtml = ttText ? `<span class="hl-tt">${escapeHtml(ttText)}</span>` : "";
 
       const escapedTemplate = escapeHtml(rawTemplate);
@@ -1097,7 +1099,8 @@
         .replace(/\{contact\}/g, fbHtml)
         .replace(/\{tiktok\}/g, ttHtml)
         .replace(/\{page\}/g, escapeHtml(vars.page || ""))
-        .replace(/\{n\}/g, escapeHtml(vars.n || ""));
+        .replace(/\{n\}/g, escapeHtml(vars.n || ""))
+        .replace(/\n/g, "<br>");
     }
 
     function buildFacebookPageUrl(fbId) {
