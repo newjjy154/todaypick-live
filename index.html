@@ -1024,6 +1024,7 @@
     }
 
     function detectTrafficSource() {
+      if (APP_CFG.TRACK_SOURCES === false) return "";
       const ref = String(document.referrer || "").toLowerCase();
       const ua = String(navigator.userAgent || "").toLowerCase();
       const href = String(window.location.href || "").toLowerCase();
@@ -1069,22 +1070,10 @@
     })();
 
     let lastTrackedOpenCode = null;
-    let alertShownOnce = false;
-
-    function showDebugAlert(bodyObj) {
-      if (alertShownOnce) return;
-      alertShownOnce = true;
-      alert(
-        "유입경로 체크\n" +
-        "source: " + (bodyObj.source || "(없음)") + "\n" +
-        "referrer: " + (bodyObj.referrer || "(비어있음)") + "\n" +
-        "fullUrl: " + (bodyObj.fullUrl || "(없음)") + "\n" +
-        "ua: " + (navigator.userAgent || "")
-      );
-    }
 
     function sendTrackEvent(eventName, extra = {}) {
       const url = String(APP_CFG.TRACK_WEBHOOK_URL || "").trim();
+      if (!url) return;
 
       const bodyObj = {
         event: String(eventName || ""),
@@ -1098,12 +1087,6 @@
         fullUrl: window.location.href || "",
         referrer: document.referrer || ""
       };
-
-      if (eventName === "page_view") {
-        showDebugAlert(bodyObj);
-      }
-
-      if (!url) return;
 
       const jsonStr = JSON.stringify(bodyObj);
 
