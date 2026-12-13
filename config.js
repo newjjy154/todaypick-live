@@ -1,5 +1,5 @@
 window.LOOKBOOK_CONFIG = {
-  TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbxXZLhEdMjI3xp468KHR9l1WN1TNvKIercGEB0ncsaB6RZYM1AXJqR5SLL5E1zdPtNd/exec",
+  TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbzYIjMtqys8fWnIiUWxal8L0oycjzP-Oh0NX_8LRdRO_8pJ5BnwIrcrOo3IwqLTXcxqiA/exec",
 
   DEFAULT_FB_ID: "mjmingoo",
   FB_PAGE_NAME: "오늘의픽",
@@ -14,13 +14,13 @@ window.LOOKBOOK_CONFIG = {
   MAX_SUB_IMAGES: 6,
   EXT: "jpg",
 
-  // ✅ 파일명 404 폭주 없이 여기서만 바로 사이즈 관리 (빈 문자열 "" 이면 기본 사이즈 미표시)
+  // ✅ 사이즈는 여기서만 관리 (빈 문자열 "" 이면 미표시)
   DEFAULT_SIZE: "S / M",
   SIZE_OVERRIDES: {
     // 예시:
     // "A1": "S / L",
     // "A2": "S / L-XL",
-    // "A3": "FREE"
+    // "C1": "FREE"
   },
 
   SOLD_OUT: [],
