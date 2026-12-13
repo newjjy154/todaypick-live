@@ -27,11 +27,11 @@ window.LOOKBOOK_CONFIG = {
 
   LANGUAGES: {
     ko: {
-      label: "KR",
+      label: "한국어",
       pageTitle: "오늘의픽 — 상품 카탈로그",
       title: "오늘의픽",
       loading: "불러오는 중...",
-      count: "총 {n}개",
+      count: "총 {n}개 상품",
       empty: "표시할 상품이 없습니다.",
       themeToggle: "화면 테마 전환",
       zoomIn: "확대",
@@ -55,14 +55,14 @@ window.LOOKBOOK_CONFIG = {
       contactGuide: "{contact} 또는 {tiktok}로 문의 주세요.",
       categoryLabels: {
         all: "전체",
-        A_short: "반팔",
-        B_long: "긴팔",
-        C_set_top: "세트/상의",
-        D_pants: "바지"
+        A_short: "숏드레스",
+        B_long: "롱드레스",
+        C_set_top: "투피스 & 탑",
+        D_pants: "팬츠 & 세트"
       }
     },
     th: {
-      label: "TH",
+      label: "ไทย",
       pageTitle: "TodayPick — แคตตาล็อกสินค้า",
       title: "TodayPick",
       loading: "กำลังโหลด...",
@@ -90,10 +90,10 @@ window.LOOKBOOK_CONFIG = {
       contactGuide: "ทักแชทสอบถามได้ที่ {contact} หรือ {tiktok}",
       categoryLabels: {
         all: "ทั้งหมด",
-        A_short: "แขนสั้น",
-        B_long: "แขนยาว",
-        C_set_top: "เซต/เสื้อ",
-        D_pants: "กางเกง"
+        A_short: "เดรสสั้น",
+        B_long: "เดรสยาว",
+        C_set_top: "ทูพีซ & เสื้อ",
+        D_pants: "กางเกง & เซต"
       }
     },
     en: {
@@ -125,10 +125,10 @@ window.LOOKBOOK_CONFIG = {
       contactGuide: "Please inquire via {contact} or {tiktok}.",
       categoryLabels: {
         all: "All",
-        A_short: "Short",
-        B_long: "Long",
-        C_set_top: "Set/Top",
-        D_pants: "Pants"
+        A_short: "Short Dress",
+        B_long: "Long Dress",
+        C_set_top: "Two-Piece & Top",
+        D_pants: "Pants & Set"
       }
     }
   }
