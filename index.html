@@ -1079,13 +1079,12 @@
       }
     }
 
-    const cacheBustVer = (params.get("v") && params.get("v").trim())
-      ? params.get("v").trim()
-      : String(Math.floor(Date.now() / 60000));
+    const explicitCacheBust = (params.get("v") || "").trim();
 
     function withCacheBust(src) {
+      if (!explicitCacheBust) return src;
       const sep = src.includes("?") ? "&" : "?";
-      return `${src}${sep}v=${encodeURIComponent(cacheBustVer)}`;
+      return `${src}${sep}v=${encodeURIComponent(explicitCacheBust)}`;
     }
 
     function isTikTokEnv() {
@@ -1789,18 +1788,14 @@
       return cleanPrefix ? `${cleanPrefix}${num}` : String(num);
     }
 
-    // 발견 즉시 멈추는 순차 탐색 (404 낭비 방지)
     async function findMainImageForSlot(baseDir, stem, ext) {
       const candidates = [
         `${baseDir}/${stem}_1.${ext}`,
         ...SIZE_SUFFIX_CANDIDATES.map((suf) => `${baseDir}/${stem}_1${suf}.${ext}`)
       ];
 
-      for (const url of candidates) {
-        const hit = await checkImage(url);
-        if (hit) return hit;
-      }
-      return null;
+      const results = await Promise.all(candidates.map((url) => checkImage(url)));
+      return results.find(Boolean) || null;
     }
 
     function loadFolderItems(folder, prefix = "", onItemFound = null) {
