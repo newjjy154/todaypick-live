@@ -17,6 +17,9 @@ window.LOOKBOOK_CONFIG = {
   // [접속 및 상품 조회 로그 웹훅] 구글 Apps Script 웹 앱 URL 입력 (비워 두면 기록 안 함)
   TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbzewC-S-4d5hfbBYTFlI6UsAsd2BjVlj6AHhUgEBKpw5q7ADMPNC787ehdiwGz51WuiYQ/exec",
 
+  // [유입 채널 자동 판별 설정]
+  TRACK_SOURCES: true,
+
   // [상품 번호 탐색 한도] 각 카테고리에서 스캔할 최대 순번 (예: 60 설정 시 1번~60번 상품까지 자동 탐색)
   MAX_ITEMS: 60,
 
@@ -35,11 +38,11 @@ window.LOOKBOOK_CONFIG = {
   // [카테고리 및 폴더 매핑]
   // id: 카테고리 식별자 / folder: ./img/ 하위 폴더명 / prefix: 상품 코드 접두사(A, B, C, D)
   CATEGORIES: [
-    { id: "all", includeAllFolders: true },              // 전체 상품 통합 탭 (하위 폴더 전체 취합)
-    { id: "A_short", folder: "A_short", prefix: "A" },    // 숏드레스 카테고리 (./img/A_short, A1~)
-    { id: "B_long", folder: "B_long", prefix: "B" },      // 롱드레스 카테고리 (./img/B_long, B1~)
-    { id: "C_set_top", folder: "C_set_top", prefix: "C" },// 투피스·탑 카테고리 (./img/C_set_top, C1~)
-    { id: "D_pants", folder: "D_pants", prefix: "D" }     // 팬츠·세트 카테고리 (./img/D_pants, D1~)
+    { id: "all", includeAllFolders: true },
+    { id: "A_short", folder: "A_short", prefix: "A" },
+    { id: "B_long", folder: "B_long", prefix: "B" },
+    { id: "C_set_top", folder: "C_set_top", prefix: "C" },
+    { id: "D_pants", folder: "D_pants", prefix: "D" }
   ],
 
   // [다국어 UI 및 문의 문구 설정] {n}: 상품 코드 치환, {contact}: DEFAULT_FB_ID 치환

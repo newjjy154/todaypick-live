@@ -1021,6 +1021,27 @@
         || /tiktok\.com/i.test(ref);
     }
 
+    function detectTrafficSource() {
+      if (APP_CFG.TRACK_SOURCES === false) return "";
+      const ref = String(document.referrer || "").toLowerCase();
+      const ua = String(navigator.userAgent || "").toLowerCase();
+
+      if (ref.includes("kakaotalk") || ref.includes("kakao.com") || ua.includes("kakaotalk")) {
+        return "kakao";
+      }
+      if (
+        ref.includes("facebook.com") ||
+        ref.includes("fb.com") ||
+        ref.includes("fb.me") ||
+        ua.includes("fban") ||
+        ua.includes("fbav") ||
+        ua.includes("fb_iab")
+      ) {
+        return "facebook";
+      }
+      return ref ? "other" : "direct";
+    }
+
     const SESSION_ID = (() => {
       try {
         const key = "todaypick_session_id";
@@ -1043,6 +1064,7 @@
 
       const bodyObj = {
         event: String(eventName || ""),
+        source: detectTrafficSource(),
         itemCode: extra.itemCode ? String(extra.itemCode) : "",
         category: extra.category !== undefined ? String(extra.category) : String(currentCatId || ""),
         lang: String(currentLang || ""),
