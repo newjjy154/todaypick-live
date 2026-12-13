@@ -1017,16 +1017,26 @@
       if (params.get("tiktok") === "1") return true;
       const ua = navigator.userAgent || "";
       const ref = document.referrer || "";
+      const href = window.location.href || "";
       return /TikTok|BytedanceWebview|ByteLocale|Musical_ly|aweme|ttwebview/i.test(ua)
-        || /tiktok\.com/i.test(ref);
+        || /tiktok\.com/i.test(ref)
+        || /[?&]utm_source=tiktok\b/i.test(href);
     }
 
     function detectTrafficSource() {
       if (APP_CFG.TRACK_SOURCES === false) return "";
       const ref = String(document.referrer || "").toLowerCase();
       const ua = String(navigator.userAgent || "").toLowerCase();
+      const href = String(window.location.href || "").toLowerCase();
 
-      if (ref.includes("kakaotalk") || ref.includes("kakao.com") || ua.includes("kakaotalk")) {
+      if (isTikTokEnv()) return "tiktok";
+
+      if (
+        ref.includes("kakaotalk") ||
+        ref.includes("kakao.com") ||
+        ua.includes("kakaotalk") ||
+        href.includes("utm_source=kakao")
+      ) {
         return "kakao";
       }
       if (
@@ -1035,7 +1045,10 @@
         ref.includes("fb.me") ||
         ua.includes("fban") ||
         ua.includes("fbav") ||
-        ua.includes("fb_iab")
+        ua.includes("fb_iab") ||
+        href.includes("fbclid=") ||
+        href.includes("utm_source=facebook") ||
+        href.includes("utm_source=fb")
       ) {
         return "facebook";
       }
