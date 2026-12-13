@@ -1071,6 +1071,7 @@
         env: isTikTokEnv() ? "tiktok" : "web",
         sessionId: SESSION_ID,
         path: window.location.pathname || "/",
+        fullUrl: window.location.href || "",
         referrer: document.referrer || ""
       };
 
