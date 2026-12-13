@@ -1863,7 +1863,10 @@
     function encodePathSegments(pathStr) {
       return String(pathStr || "")
         .split("/")
-        .map((seg, idx) => (idx === 0 && (seg === "." || seg === "..")) ? seg : encodeURIComponent(seg))
+        .map((seg, idx) => {
+          if (idx === 0 && (seg === "." || seg === "..")) return seg;
+          return encodeURIComponent(seg);
+        })
         .join("/");
     }
 
@@ -1909,7 +1912,7 @@
         const encodedFallback = encodePathSegments(withCacheBust(item.fallbackSrc || ""));
 
         card.innerHTML = `
-          <img src="${encodedMain}" alt="${escapeHtml(item.code)}" loading="lazy" />
+          <img src="${encodedMain}" data-raw-src="${escapeHtml(item.src)}" alt="${escapeHtml(item.code)}" loading="lazy" />
           <span class="num-tag">${escapeHtml(item.code)}</span>
           ${badgeHtml}
           ${sizeHtml}
