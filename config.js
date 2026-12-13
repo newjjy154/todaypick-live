@@ -19,7 +19,7 @@ window.LOOKBOOK_CONFIG = {
   SIZE_OVERRIDES: {
     // 예시:
     // "A1": "S / L",
-    // "A2": "S / L-XL",
+    "A2": "S / L-XL",
     // "A3": "FREE"
   },
 

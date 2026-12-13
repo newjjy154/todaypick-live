@@ -450,7 +450,8 @@
     .modal-top-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .modal-top .title {
       display: inline-flex;
@@ -468,6 +469,25 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
       line-height: 1;
+    }
+    .modal-size-pill {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--hint-bg);
+      border: 1px solid var(--border);
+      color: var(--sub);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .modal-size-pill.show {
+      display: inline-flex;
     }
     .modal-status-pill {
       position: relative;
@@ -797,6 +817,7 @@
       <div class="modal-top">
         <div class="modal-top-left">
           <span class="title" id="modalTitle"></span>
+          <span class="modal-size-pill" id="modalSizePill"></span>
           <span class="modal-status-pill" id="modalStatusPill"></span>
         </div>
         <button type="button" class="close-btn" id="closeBtn">&times;</button>
@@ -899,6 +920,60 @@
         .map((s) => String(s || "").trim().toUpperCase())
         .filter(Boolean)
     );
+
+    const SIZE_OVERRIDE_MAP = (() => {
+      const raw = APP_CFG.SIZE_OVERRIDES;
+      const map = {};
+      if (raw && typeof raw === "object") {
+        Object.keys(raw).forEach((k) => {
+          const normKey = String(k || "").trim().toUpperCase();
+          if (normKey) {
+            map[normKey] = String(raw[k] ?? "").trim();
+          }
+        });
+      }
+      return map;
+    })();
+
+    const EMPTY_STREAK_LIMIT = 3;
+    const SIZE_SUFFIX_CANDIDATES = [
+      "__S", "__M", "__L", "__XL", "__2XL", "__XXL",
+      "__F", "__FREE", "_F", "_FREE",
+      "__S_M", "__S_L", "__M_L", "__L_XL",
+      "__S_M_L", "__S_L_XL", "__M_L_XL",
+      "__S_L-XL", "__S_M-L", "__M_L-XL"
+    ];
+
+    function formatSizeToken(rawToken) {
+      const clean = String(rawToken || "").trim().toUpperCase();
+      if (!clean) return "";
+      if (clean === "F" || clean === "FREE") return "FREE";
+      return clean
+        .split("_")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(" / ");
+    }
+
+    function extractSizeFromFilename(src) {
+      const cleanPath = String(src || "").split("?")[0];
+      const fileName = cleanPath.split("/").pop() || "";
+      const stem = fileName.replace(/\.[^.]+$/, "");
+      const match = stem.match(/_1(?:__|_)([A-Za-z0-9_-]+)$/i);
+      if (!match) return "";
+      return formatSizeToken(match[1]);
+    }
+
+    function getItemSize(code, detectedSize = "") {
+      const normalized = String(code || "").trim().toUpperCase();
+      if (normalized && Object.prototype.hasOwnProperty.call(SIZE_OVERRIDE_MAP, normalized)) {
+        return SIZE_OVERRIDE_MAP[normalized];
+      }
+      if (detectedSize) {
+        return detectedSize;
+      }
+      return String(APP_CFG.DEFAULT_SIZE || "").trim();
+    }
 
     function getItemBadgeType(code) {
       const normalized = String(code || "").trim().toUpperCase();
@@ -1004,13 +1079,12 @@
       }
     }
 
-    const cacheBustVer = (params.get("v") && params.get("v").trim())
-      ? params.get("v").trim()
-      : String(Math.floor(Date.now() / 60000));
+    const explicitCacheBust = (params.get("v") || "").trim();
 
     function withCacheBust(src) {
+      if (!explicitCacheBust) return src;
       const sep = src.includes("?") ? "&" : "?";
-      return `${src}${sep}v=${encodeURIComponent(cacheBustVer)}`;
+      return `${src}${sep}v=${encodeURIComponent(explicitCacheBust)}`;
     }
 
     function isTikTokEnv() {
@@ -1111,8 +1185,11 @@
     let visibleItems = [];
     let totalItemCount = null;
     let currentModalCode = null;
+    let currentModalDetectedSize = "";
     let isCopiedState = false;
+    let selectSeq = 0;
     const folderCache = {};
+    const folderPromiseCache = {};
 
     const MIN_SCALE = 1;
     const MAX_SCALE = 3.5;
@@ -1415,6 +1492,7 @@
     const emptyMsg = document.getElementById("emptyMsg");
     const modal = document.getElementById("modal");
     const modalTitle = document.getElementById("modalTitle");
+    const modalSizePill = document.getElementById("modalSizePill");
     const modalStatusPill = document.getElementById("modalStatusPill");
     const expandBtn = document.getElementById("expandBtn");
     const mainView = document.getElementById("mainView");
@@ -1525,10 +1603,21 @@
       const activePage = getActivePageName();
       const activeContact = getActiveContactName();
       const badgeType = getItemBadgeType(currentModalCode);
+      const itemSize = getItemSize(currentModalCode, currentModalDetectedSize);
       const isSoldOut = badgeType === "soldout";
       const inTikTok = isTikTokEnv();
 
       modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalCode });
+
+      modalSizePill.classList.remove("show");
+      modalSizePill.textContent = "";
+      if (itemSize) {
+        const sizeLabel = t.sizeBadge ? formatTemplate(t.sizeBadge, { size: itemSize }) : itemSize;
+        if (sizeLabel) {
+          modalSizePill.textContent = sizeLabel;
+          modalSizePill.classList.add("show");
+        }
+      }
 
       modalStatusPill.classList.remove("show", "soldout", "new");
       modalStatusPill.textContent = "";
@@ -1699,48 +1788,84 @@
       return cleanPrefix ? `${cleanPrefix}${num}` : String(num);
     }
 
-    async function loadFolderItems(folder, prefix = "") {
+    async function findMainImageForSlot(baseDir, stem, ext) {
+      const candidates = [
+        `${baseDir}/${stem}_1.${ext}`,
+        ...SIZE_SUFFIX_CANDIDATES.map((suf) => `${baseDir}/${stem}_1${suf}.${ext}`)
+      ];
+
+      const results = await Promise.all(candidates.map((url) => checkImage(url)));
+      return results.find(Boolean) || null;
+    }
+
+    function loadFolderItems(folder, prefix = "", onItemFound = null) {
       const cleanPrefix = (prefix !== undefined && prefix !== null) ? String(prefix).trim() : "";
       const cacheKey = `${folder || "__root__"}::${cleanPrefix}`;
-      if (folderCache[cacheKey]) return folderCache[cacheKey];
-
-      const baseDir = buildBaseDir(folder);
-      const maxItems = APP_CFG.MAX_ITEMS || 60;
-      const ext = APP_CFG.EXT || "jpg";
-      const checks = [];
-
-      for (let i = 1; i <= maxItems; i++) {
-        const stem = formatFileStem(cleanPrefix, i);
-        const rawSrc = `${baseDir}/${stem}_1.${ext}`;
-        const code = formatDisplayCode(cleanPrefix, i);
-        checks.push(
-          checkImage(rawSrc).then((okSrc) => (
-            okSrc ? { num: i, prefix: cleanPrefix, stem, code, src: okSrc, baseDir } : null
-          ))
-        );
+      if (folderCache[cacheKey]) {
+        return Promise.resolve(folderCache[cacheKey]);
       }
-      const items = (await Promise.all(checks)).filter(Boolean);
-      folderCache[cacheKey] = items;
-      return items;
+      if (folderPromiseCache[cacheKey]) {
+        return folderPromiseCache[cacheKey];
+      }
+
+      const promise = (async () => {
+        const baseDir = buildBaseDir(folder);
+        const maxItems = APP_CFG.MAX_ITEMS || 60;
+        const ext = APP_CFG.EXT || "jpg";
+        const items = [];
+        let emptyStreak = 0;
+
+        for (let i = 1; i <= maxItems; i++) {
+          const stem = formatFileStem(cleanPrefix, i);
+          const code = formatDisplayCode(cleanPrefix, i);
+          const okSrc = await findMainImageForSlot(baseDir, stem, ext);
+
+          if (okSrc) {
+            emptyStreak = 0;
+            const entry = {
+              num: i,
+              prefix: cleanPrefix,
+              stem,
+              code,
+              src: okSrc,
+              detectedSize: extractSizeFromFilename(okSrc),
+              baseDir
+            };
+            items.push(entry);
+            if (typeof onItemFound === "function") {
+              onItemFound(entry, items);
+            }
+          } else {
+            emptyStreak += 1;
+            if (emptyStreak >= EMPTY_STREAK_LIMIT) {
+              break;
+            }
+          }
+        }
+
+        folderCache[cacheKey] = items;
+        delete folderPromiseCache[cacheKey];
+        return items;
+      })();
+
+      folderPromiseCache[cacheKey] = promise;
+      return promise;
     }
 
-    async function loadAllCatalogItems() {
+    async function loadAllCatalogItems(onPartialUpdate = null) {
       const subCats = CATEGORIES.filter((c) => !c.includeAllFolders && resolveCategoryFolder(c));
-      if (subCats.length > 0) {
-        const lists = await Promise.all(
-          subCats.map((c) => loadFolderItems(resolveCategoryFolder(c), c.prefix || ""))
-        );
-        return lists.flat();
+      if (subCats.length === 0) {
+        return loadFolderItems(null, "", () => {
+          if (typeof onPartialUpdate === "function") onPartialUpdate();
+        });
       }
-      return loadFolderItems(null, "");
-    }
 
-    async function getItemsForCategory(cat) {
-      if (!cat) return [];
-      if (cat.includeAllFolders) {
-        return loadAllCatalogItems();
-      }
-      return loadFolderItems(resolveCategoryFolder(cat), cat.prefix || "");
+      const lists = await Promise.all(
+        subCats.map((c) => loadFolderItems(resolveCategoryFolder(c), c.prefix || "", () => {
+          if (typeof onPartialUpdate === "function") onPartialUpdate();
+        }))
+      );
+      return lists.flat();
     }
 
     function renderGridItems() {
@@ -1776,32 +1901,81 @@
 
     async function selectCategory(catId) {
       const cat = CATEGORIES.find((c) => c.id === catId) || CATEGORIES[0];
+      const seq = ++selectSeq;
+      Object.keys(folderCache).forEach((k) => delete folderCache[k]);
+      Object.keys(folderPromiseCache).forEach((k) => delete folderPromiseCache[k]);
       currentCatId = cat.id;
 
       catBar.querySelectorAll(".cat-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.catId === currentCatId);
       });
 
+      visibleItems = [];
       grid.innerHTML = "";
       emptyMsg.style.display = "none";
       const t = LANGUAGES[currentLang] || {};
       updateTotalBadge(t);
 
-      const [items, allItems] = await Promise.all([
-        getItemsForCategory(cat),
-        loadAllCatalogItems()
-      ]);
+      const refreshTotalCount = () => {
+        if (seq !== selectSeq) return;
+        const subCats = CATEGORIES.filter((c) => !c.includeAllFolders && resolveCategoryFolder(c));
+        if (subCats.length > 0) {
+          let sum = 0;
+          subCats.forEach((c) => {
+            const key = `${resolveCategoryFolder(c)}::${String(c.prefix || "").trim()}`;
+            if (Array.isArray(folderCache[key])) sum += folderCache[key].length;
+          });
+          totalItemCount = sum;
+          updateTotalBadge(LANGUAGES[currentLang] || {});
+        }
+      };
 
-      visibleItems = items;
-      totalItemCount = allItems.length;
-      updateTotalBadge(t);
-      renderGridItems();
+      if (cat.includeAllFolders) {
+        const subCats = CATEGORIES.filter((c) => !c.includeAllFolders && resolveCategoryFolder(c));
+        await Promise.all(
+          subCats.map((c) =>
+            loadFolderItems(resolveCategoryFolder(c), c.prefix || "", (_, currentList) => {
+              if (seq !== selectSeq) return;
+              const merged = [];
+              subCats.forEach((sc) => {
+                const key = `${resolveCategoryFolder(sc)}::${String(sc.prefix || "").trim()}`;
+                if (Array.isArray(folderCache[key])) merged.push(...folderCache[key]);
+              });
+              visibleItems = merged;
+              refreshTotalCount();
+              renderGridItems();
+            })
+          )
+        );
+        if (seq !== selectSeq) return;
+        const allItems = await loadAllCatalogItems();
+        if (seq !== selectSeq) return;
+        visibleItems = allItems;
+        totalItemCount = allItems.length;
+        updateTotalBadge(LANGUAGES[currentLang] || {});
+        renderGridItems();
+      } else {
+        const items = await loadFolderItems(resolveCategoryFolder(cat), cat.prefix || "", (_, currentList) => {
+          if (seq !== selectSeq) return;
+          visibleItems = [...currentList];
+          renderGridItems();
+        });
+        if (seq !== selectSeq) return;
+        visibleItems = items;
+        renderGridItems();
+
+        const allItems = await loadAllCatalogItems(refreshTotalCount);
+        if (seq !== selectSeq) return;
+        totalItemCount = allItems.length;
+        updateTotalBadge(LANGUAGES[currentLang] || {});
+      }
     }
 
     async function openModal(item) {
-      const { num, prefix = "", stem, code, src: firstSrc, baseDir = "" } = item;
+      const { num, prefix = "", stem, code, src: firstSrc, detectedSize = "", baseDir = "" } = item;
       const resolvedStem = stem || formatFileStem(prefix, num);
       currentModalCode = code;
+      currentModalDetectedSize = detectedSize;
       isCopiedState = false;
       closeFullscreenImage();
       modalZoom.reset();
@@ -1853,6 +2027,7 @@
       modal.classList.remove("open");
       document.body.classList.remove("modal-open");
       currentModalCode = null;
+      currentModalDetectedSize = "";
       isCopiedState = false;
     }
 
