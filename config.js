@@ -15,7 +15,7 @@ window.LOOKBOOK_CONFIG = {
   OG_URL: "",
 
   // [접속 및 상품 조회 로그 웹훅] 구글 Apps Script 웹 앱 URL 입력 (비워 두면 기록 안 함)
-  TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbxyNAgZCDe4M97ksz8p0rdfL589LaQnzPRKdi6Gg3Oag48737ZAuIwevPVhQ1NRZyaO5g/exec",
+  TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbxXZLhEdMjI3xp468KHR9l1WN1TNvKIercGEB0ncsaB6RZYM1AXJqR5SLL5E1zdPtNd/exec",
 
   // [유입 채널 자동 판별 설정]
   TRACK_SOURCES: true,
