@@ -14,18 +14,14 @@ window.LOOKBOOK_CONFIG = {
   MAX_SUB_IMAGES: 6,
   EXT: "jpg",
 
-  // size 생략 시 및 배열 외 자동 탐색 항목 기본 사이즈
+  // ✅ 파일명 404 폭주 없이 여기서만 바로 사이즈 관리 (빈 문자열 "" 이면 기본 사이즈 미표시)
   DEFAULT_SIZE: "S / M",
-
-  // 배열에 없는 항목도 폴더의 <코드>_1.jpg 기준으로 자동 추가
-  AUTO_DISCOVER_ITEMS: true,
-
-  // 커스텀 사이즈가 필요한 항목만 지정
-  CATALOG_ITEMS: [
-    { code: "A1", category: "A_short", size: "S / M / L" },
-    { code: "A2", category: "A_short" },
-    { code: "A3", category: "A_short", size: "FREE" }
-  ],
+  SIZE_OVERRIDES: {
+    // 예시:
+    // "A1": "S / L",
+    // "A2": "S / L-XL",
+    // "A3": "FREE"
+  },
 
   SOLD_OUT: [],
   NEW_ITEMS: [],

@@ -308,9 +308,6 @@
       display: block;
       transition: transform 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
     }
-    .item img.broken {
-      display: none;
-    }
     .item:active img { transform: scale(0.98); }
     .item.is-soldout img {
       opacity: 0.65;
@@ -334,27 +331,6 @@
       letter-spacing: 0.02em;
       line-height: 1;
       padding: 0 9px;
-      border-radius: 999px;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-      z-index: 2;
-    }
-    .item .size-tag {
-      position: absolute;
-      left: 8px;
-      bottom: 8px;
-      height: 24px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--num-pill-bg);
-      border: 1px solid var(--num-pill-border);
-      color: var(--text);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      line-height: 1;
-      padding: 0 8px;
       border-radius: 999px;
       backdrop-filter: blur(8px);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
@@ -474,8 +450,7 @@
     .modal-top-left {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 8px;
     }
     .modal-top .title {
       display: inline-flex;
@@ -493,25 +468,6 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
       line-height: 1;
-    }
-    .modal-size-pill {
-      display: none;
-      align-items: center;
-      justify-content: center;
-      height: 26px;
-      padding: 0 10px;
-      border-radius: 999px;
-      background: var(--hint-bg);
-      border: 1px solid var(--border);
-      color: var(--sub);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      line-height: 1;
-      white-space: nowrap;
-    }
-    .modal-size-pill.show {
-      display: inline-flex;
     }
     .modal-status-pill {
       position: relative;
@@ -841,7 +797,6 @@
       <div class="modal-top">
         <div class="modal-top-left">
           <span class="title" id="modalTitle"></span>
-          <span class="modal-size-pill" id="modalSizePill"></span>
           <span class="modal-status-pill" id="modalStatusPill"></span>
         </div>
         <button type="button" class="close-btn" id="closeBtn">&times;</button>
@@ -944,149 +899,6 @@
         .map((s) => String(s || "").trim().toUpperCase())
         .filter(Boolean)
     );
-
-    const CONFIGURED_ITEMS = Array.isArray(APP_CFG.CATALOG_ITEMS) ? APP_CFG.CATALOG_ITEMS : [];
-    const AUTO_DISCOVER_ITEMS = APP_CFG.AUTO_DISCOVER_ITEMS !== false;
-
-    function resolveCategoryFolder(cat) {
-      if (!cat) return null;
-      if (cat.folder) return cat.folder;
-      if (cat.includeAllFolders) return null;
-      return cat.id || null;
-    }
-
-    function buildBaseDir(folder) {
-      const cleanFolder = String(folder || "").replace(/^\/+|\/+$/g, "");
-      return cleanFolder ? `./img/${cleanFolder}` : "./img";
-    }
-
-    function inferCategoryIdFromCode(code) {
-      const upper = String(code || "").trim().toUpperCase();
-      const firstChar = upper.charAt(0);
-      const matched = CATEGORIES.find(
-        (c) => !c.includeAllFolders && String(c.prefix || "").trim().toUpperCase() === firstChar
-      );
-      if (matched) return matched.id;
-      const byPrefixId = CATEGORIES.find(
-        (c) => !c.includeAllFolders && String(c.id || "").toUpperCase().startsWith(firstChar + "_")
-      );
-      return byPrefixId ? byPrefixId.id : "";
-    }
-
-    function getItemSize(code, configuredSize = "") {
-      if (configuredSize === false) return "";
-      const rawStr = String(configuredSize ?? "").trim();
-      if (rawStr.toUpperCase() === "NONE") return "";
-      if (rawStr) return rawStr;
-      return String(APP_CFG.DEFAULT_SIZE || "S / M").trim();
-    }
-
-    function buildConfiguredCatalog() {
-      const ext = APP_CFG.EXT || "jpg";
-      return CONFIGURED_ITEMS
-        .map((raw, idx) => {
-          if (!raw) return null;
-          const code = String(raw.code || "").trim().toUpperCase();
-          if (!code) return null;
-
-          const catId = String(raw.category || "").trim() || inferCategoryIdFromCode(code);
-          const catObj = CATEGORIES.find((c) => c.id === catId);
-          const folder = raw.folder ? String(raw.folder).trim() : resolveCategoryFolder(catObj);
-          const baseDir = buildBaseDir(folder);
-          const numMatch = code.match(/(\d+)$/);
-          const num = numMatch ? Number(numMatch[1]) : idx + 1;
-          const prefix = code.replace(/\d+$/, "");
-          const fallbackSrc = `${baseDir}/${code}_1.${ext}`;
-          const mainSrc = String(raw.main || raw.src || fallbackSrc).trim();
-          const explicitSize = raw.size === false ? false : (raw.size !== undefined && raw.size !== null ? String(raw.size).trim() : "");
-          const subs = Array.isArray(raw.subs)
-            ? raw.subs.map((s) => String(s || "").trim()).filter(Boolean)
-            : null;
-
-          return {
-            num,
-            prefix,
-            stem: code,
-            code,
-            categoryId: catId,
-            src: mainSrc,
-            fallbackSrc,
-            configuredSize: explicitSize,
-            subs,
-            baseDir
-          };
-        })
-        .filter(Boolean);
-    }
-
-    const discoveredCache = new Map();
-
-    async function discoverFolderItems(cat, existingCodesSet) {
-      const folder = resolveCategoryFolder(cat);
-      const prefix = String(cat.prefix || cat.id || "").trim().toUpperCase();
-      if (!prefix) return [];
-
-      const cacheKey = `${cat.id}::${folder || ""}::${prefix}`;
-      let existingFiles = discoveredCache.get(cacheKey);
-
-      if (!existingFiles) {
-        const maxItems = APP_CFG.MAX_ITEMS || 60;
-        const ext = APP_CFG.EXT || "jpg";
-        const baseDir = buildBaseDir(folder);
-        const probes = [];
-
-        for (let n = 1; n <= maxItems; n++) {
-          const code = `${prefix}${n}`;
-          const candidate = `${baseDir}/${code}_1.${ext}`;
-          probes.push(
-            checkImage(candidate).then((okSrc) => (okSrc ? { n, code, src: candidate, baseDir } : null))
-          );
-        }
-
-        const results = await Promise.all(probes);
-        existingFiles = results.filter(Boolean);
-        discoveredCache.set(cacheKey, existingFiles);
-      }
-
-      return existingFiles
-        .filter((f) => !existingCodesSet.has(f.code))
-        .map((f) => ({
-          num: f.n,
-          prefix,
-          stem: f.code,
-          code: f.code,
-          categoryId: cat.id,
-          src: f.src,
-          fallbackSrc: f.src,
-          configuredSize: "",
-          subs: null,
-          baseDir: f.baseDir
-        }));
-    }
-
-    async function buildFullCatalogForCategory(cat) {
-      const configured = buildConfiguredCatalog();
-      const knownCodes = new Set(configured.map((it) => it.code));
-      let discovered = [];
-
-      if (AUTO_DISCOVER_ITEMS) {
-        const targetCats = cat.includeAllFolders
-          ? CATEGORIES.filter((c) => !c.includeAllFolders)
-          : [cat];
-
-        const perCat = await Promise.all(
-          targetCats.map((c) => discoverFolderItems(c, knownCodes))
-        );
-        discovered = perCat.flat();
-      }
-
-      if (cat.includeAllFolders) {
-        return [...configured, ...discovered];
-      }
-
-      const filteredConfigured = configured.filter((it) => it.categoryId === cat.id);
-      return [...filteredConfigured, ...discovered];
-    }
 
     function getItemBadgeType(code) {
       const normalized = String(code || "").trim().toUpperCase();
@@ -1192,12 +1004,13 @@
       }
     }
 
-    const explicitCacheBust = (params.get("v") || "").trim();
+    const cacheBustVer = (params.get("v") && params.get("v").trim())
+      ? params.get("v").trim()
+      : String(Math.floor(Date.now() / 60000));
 
     function withCacheBust(src) {
-      if (!explicitCacheBust) return src;
       const sep = src.includes("?") ? "&" : "?";
-      return `${src}${sep}v=${encodeURIComponent(explicitCacheBust)}`;
+      return `${src}${sep}v=${encodeURIComponent(cacheBustVer)}`;
     }
 
     function isTikTokEnv() {
@@ -1298,8 +1111,8 @@
     let visibleItems = [];
     let totalItemCount = null;
     let currentModalCode = null;
-    let currentModalConfiguredSize = "";
     let isCopiedState = false;
+    const folderCache = {};
 
     const MIN_SCALE = 1;
     const MAX_SCALE = 3.5;
@@ -1602,7 +1415,6 @@
     const emptyMsg = document.getElementById("emptyMsg");
     const modal = document.getElementById("modal");
     const modalTitle = document.getElementById("modalTitle");
-    const modalSizePill = document.getElementById("modalSizePill");
     const modalStatusPill = document.getElementById("modalStatusPill");
     const expandBtn = document.getElementById("expandBtn");
     const mainView = document.getElementById("mainView");
@@ -1713,21 +1525,10 @@
       const activePage = getActivePageName();
       const activeContact = getActiveContactName();
       const badgeType = getItemBadgeType(currentModalCode);
-      const itemSize = getItemSize(currentModalCode, currentModalConfiguredSize);
       const isSoldOut = badgeType === "soldout";
       const inTikTok = isTikTokEnv();
 
       modalTitle.textContent = formatTemplate(t.itemTitle, { n: currentModalCode });
-
-      modalSizePill.classList.remove("show");
-      modalSizePill.textContent = "";
-      if (itemSize) {
-        const sizeLabel = t.sizeBadge ? formatTemplate(t.sizeBadge, { size: itemSize }) : itemSize;
-        if (sizeLabel) {
-          modalSizePill.textContent = sizeLabel;
-          modalSizePill.classList.add("show");
-        }
-      }
 
       modalStatusPill.classList.remove("show", "soldout", "new");
       modalStatusPill.textContent = "";
@@ -1860,13 +1661,22 @@
       }
     });
 
+    function resolveCategoryFolder(cat) {
+      if (!cat) return null;
+      if (cat.folder) return cat.folder;
+      if (cat.includeAllFolders) return null;
+      return cat.id || null;
+    }
+
+    function buildBaseDir(folder) {
+      const cleanFolder = String(folder || "").replace(/^\/+|\/+$/g, "");
+      return cleanFolder ? `./img/${cleanFolder}` : "./img";
+    }
+
     function encodePathSegments(pathStr) {
       return String(pathStr || "")
         .split("/")
-        .map((seg, idx) => {
-          if (idx === 0 && (seg === "." || seg === "..")) return seg;
-          return encodeURIComponent(seg);
-        })
+        .map((seg, idx) => (idx === 0 && (seg === "." || seg === "..")) ? seg : encodeURIComponent(seg))
         .join("/");
     }
 
@@ -1877,6 +1687,60 @@
         img.onerror = () => resolve(null);
         img.src = withCacheBust(encodePathSegments(src));
       });
+    }
+
+    function formatDisplayCode(prefix, num) {
+      const cleanPrefix = (prefix !== undefined && prefix !== null) ? String(prefix).trim() : "";
+      return cleanPrefix ? `${cleanPrefix}${num}` : String(num);
+    }
+
+    function formatFileStem(prefix, num) {
+      const cleanPrefix = (prefix !== undefined && prefix !== null) ? String(prefix).trim() : "";
+      return cleanPrefix ? `${cleanPrefix}${num}` : String(num);
+    }
+
+    async function loadFolderItems(folder, prefix = "") {
+      const cleanPrefix = (prefix !== undefined && prefix !== null) ? String(prefix).trim() : "";
+      const cacheKey = `${folder || "__root__"}::${cleanPrefix}`;
+      if (folderCache[cacheKey]) return folderCache[cacheKey];
+
+      const baseDir = buildBaseDir(folder);
+      const maxItems = APP_CFG.MAX_ITEMS || 60;
+      const ext = APP_CFG.EXT || "jpg";
+      const checks = [];
+
+      for (let i = 1; i <= maxItems; i++) {
+        const stem = formatFileStem(cleanPrefix, i);
+        const rawSrc = `${baseDir}/${stem}_1.${ext}`;
+        const code = formatDisplayCode(cleanPrefix, i);
+        checks.push(
+          checkImage(rawSrc).then((okSrc) => (
+            okSrc ? { num: i, prefix: cleanPrefix, stem, code, src: okSrc, baseDir } : null
+          ))
+        );
+      }
+      const items = (await Promise.all(checks)).filter(Boolean);
+      folderCache[cacheKey] = items;
+      return items;
+    }
+
+    async function loadAllCatalogItems() {
+      const subCats = CATEGORIES.filter((c) => !c.includeAllFolders && resolveCategoryFolder(c));
+      if (subCats.length > 0) {
+        const lists = await Promise.all(
+          subCats.map((c) => loadFolderItems(resolveCategoryFolder(c), c.prefix || ""))
+        );
+        return lists.flat();
+      }
+      return loadFolderItems(null, "");
+    }
+
+    async function getItemsForCategory(cat) {
+      if (!cat) return [];
+      if (cat.includeAllFolders) {
+        return loadAllCatalogItems();
+      }
+      return loadFolderItems(resolveCategoryFolder(cat), cat.prefix || "");
     }
 
     function renderGridItems() {
@@ -1890,7 +1754,6 @@
       const t = LANGUAGES[currentLang] || {};
       visibleItems.forEach((item) => {
         const badgeType = getItemBadgeType(item.code);
-        const itemSize = getItemSize(item.code, item.configuredSize);
         const card = document.createElement("div");
         card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
 
@@ -1901,33 +1764,11 @@
           badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
         }
 
-        const sizeLabel = itemSize
-          ? (t.sizeBadge ? formatTemplate(t.sizeBadge, { size: itemSize }) : itemSize)
-          : "";
-        const sizeHtml = sizeLabel
-          ? `<span class="size-tag">${escapeHtml(sizeLabel)}</span>`
-          : "";
-
-        const encodedMain = encodePathSegments(withCacheBust(item.src));
-        const encodedFallback = encodePathSegments(withCacheBust(item.fallbackSrc || ""));
-
         card.innerHTML = `
-          <img src="${encodedMain}" data-raw-src="${escapeHtml(item.src)}" alt="${escapeHtml(item.code)}" loading="lazy" />
+          <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" loading="lazy" />
           <span class="num-tag">${escapeHtml(item.code)}</span>
           ${badgeHtml}
-          ${sizeHtml}
         `;
-
-        const imgEl = card.querySelector("img");
-        imgEl.addEventListener("error", () => {
-          if (!imgEl.dataset.triedFallback && encodedFallback && imgEl.getAttribute("src") !== encodedFallback) {
-            imgEl.dataset.triedFallback = "1";
-            imgEl.src = encodedFallback;
-          } else {
-            imgEl.classList.add("broken");
-          }
-        });
-
         card.addEventListener("click", () => openModal(item));
         grid.appendChild(card);
       });
@@ -1941,21 +1782,26 @@
         btn.classList.toggle("active", btn.dataset.catId === currentCatId);
       });
 
-      const items = await buildFullCatalogForCategory(cat);
-      if (currentCatId !== cat.id) return;
+      grid.innerHTML = "";
+      emptyMsg.style.display = "none";
+      const t = LANGUAGES[currentLang] || {};
+      updateTotalBadge(t);
+
+      const [items, allItems] = await Promise.all([
+        getItemsForCategory(cat),
+        loadAllCatalogItems()
+      ]);
 
       visibleItems = items;
-      totalItemCount = items.length;
-
-      updateTotalBadge(LANGUAGES[currentLang] || {});
+      totalItemCount = allItems.length;
+      updateTotalBadge(t);
       renderGridItems();
     }
 
     async function openModal(item) {
-      const { stem, code, src: firstSrc, fallbackSrc = "", configuredSize = "", subs = null, baseDir = "" } = item;
-      const resolvedStem = stem || code;
+      const { num, prefix = "", stem, code, src: firstSrc, baseDir = "" } = item;
+      const resolvedStem = stem || formatFileStem(prefix, num);
       currentModalCode = code;
-      currentModalConfiguredSize = configuredSize;
       isCopiedState = false;
       closeFullscreenImage();
       modalZoom.reset();
@@ -1965,15 +1811,7 @@
         sendTrackEvent("item_open", { itemCode: code });
       }
 
-      const encodedFirst = encodePathSegments(withCacheBust(firstSrc));
-      const encodedFallback = encodePathSegments(withCacheBust(fallbackSrc));
-      modalMainImg.dataset.triedFallback = "";
-      modalMainImg.onerror = () => {
-        if (!modalMainImg.dataset.triedFallback && encodedFallback && modalMainImg.getAttribute("src") !== encodedFallback) {
-          modalMainImg.dataset.triedFallback = "1";
-          modalMainImg.src = encodedFallback;
-        }
-      };
+      const encodedFirst = encodePathSegments(firstSrc);
       modalMainImg.src = encodedFirst;
       thumbList.innerHTML = "";
       thumbList.classList.remove("show");
@@ -1982,28 +1820,22 @@
       modal.classList.add("open");
       document.body.classList.add("modal-open");
 
-      let validSubs = [];
-      if (Array.isArray(subs)) {
-        validSubs = subs.filter(Boolean);
-      } else {
-        const maxSub = APP_CFG.MAX_SUB_IMAGES || 6;
-        const ext = APP_CFG.EXT || "jpg";
-        const subChecks = [];
-        for (let s = 2; s <= maxSub; s++) {
-          subChecks.push(checkImage(`${baseDir}/${resolvedStem}_${s}.${ext}`));
-        }
-        validSubs = (await Promise.all(subChecks)).filter(Boolean);
+      const maxSub = APP_CFG.MAX_SUB_IMAGES || 6;
+      const ext = APP_CFG.EXT || "jpg";
+      const subChecks = [];
+      for (let s = 2; s <= maxSub; s++) {
+        subChecks.push(checkImage(`${baseDir}/${resolvedStem}_${s}.${ext}`));
       }
+      const validSubs = (await Promise.all(subChecks)).filter(Boolean);
 
       if (validSubs.length > 0) {
-        const allImgs = [encodedFirst, ...validSubs.map((u) => encodePathSegments(withCacheBust(u)))];
+        const allImgs = [encodedFirst, ...validSubs.map(encodePathSegments)];
         allImgs.forEach((src, idx) => {
           const thumb = document.createElement("img");
           thumb.src = src;
           if (idx === 0) thumb.classList.add("active");
           thumb.addEventListener("click", () => {
             modalZoom.reset();
-            modalMainImg.onerror = null;
             modalMainImg.src = src;
             thumbList.querySelectorAll("img").forEach((el) => el.classList.remove("active"));
             thumb.classList.add("active");
@@ -2021,7 +1853,6 @@
       modal.classList.remove("open");
       document.body.classList.remove("modal-open");
       currentModalCode = null;
-      currentModalConfiguredSize = "";
       isCopiedState = false;
     }
 
