@@ -919,7 +919,6 @@
     })();
 
     const EMPTY_STREAK_LIMIT = 3;
-    const RENDER_BATCH_SIZE = 4;
 
     function getItemSize(code) {
       const normalized = String(code || "").trim().toUpperCase();
@@ -1152,7 +1151,6 @@
     }
 
     let visibleItems = [];
-    let renderedCount = 0;
     let totalItemCount = null;
     let currentModalCode = null;
     let isCopiedState = false;
@@ -1692,7 +1690,7 @@
         if (cat) btn.textContent = getCategoryLabel(cat, lang);
       });
 
-      renderGridItems({ reset: true });
+      renderGridItems();
 
       if (currentModalCode !== null && modal.classList.contains("open")) {
         syncModalUI();
@@ -1761,7 +1759,7 @@
       return checkImage(`${baseDir}/${stem}_1.${ext}`);
     }
 
-    function loadFolderItems(folder, prefix = "", onItemFound = null) {
+    function loadFolderItems(folder, prefix = "") {
       const cleanPrefix = (prefix !== undefined && prefix !== null) ? String(prefix).trim() : "";
       const cacheKey = `${folder || "__root__"}::${cleanPrefix}`;
       if (folderCache[cacheKey]) {
@@ -1785,18 +1783,14 @@
 
           if (okSrc) {
             emptyStreak = 0;
-            const entry = {
+            items.push({
               num: i,
               prefix: cleanPrefix,
               stem,
               code,
               src: okSrc,
               baseDir
-            };
-            items.push(entry);
-            if (typeof onItemFound === "function") {
-              onItemFound(entry, items);
-            }
+            });
           } else {
             emptyStreak += 1;
             if (emptyStreak >= EMPTY_STREAK_LIMIT) {
@@ -1829,61 +1823,45 @@
       return merged;
     }
 
-    function buildCardElement(item, langObj) {
-      const t = langObj || LANGUAGES[currentLang] || {};
-      const badgeType = getItemBadgeType(item.code);
-      const card = document.createElement("div");
-      card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
-
-      let badgeHtml = "";
-      if (badgeType === "soldout") {
-        badgeHtml = `<span class="status-badge soldout">${escapeHtml(t.soldOutBadge || "")}</span>`;
-      } else if (badgeType === "new") {
-        badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
-      }
-
-      card.innerHTML = `
-        <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" loading="lazy" />
-        <span class="num-tag">${escapeHtml(item.code)}</span>
-        ${badgeHtml}
-      `;
-      card.addEventListener("click", () => openModal(item));
-      return card;
-    }
-
-    function renderGridItems(options = {}) {
-      const reset = Boolean(options.reset);
-      const t = LANGUAGES[currentLang] || {};
-
-      if (reset) {
-        grid.innerHTML = "";
-        renderedCount = 0;
-      }
-
+    function renderGridItems() {
+      grid.innerHTML = "";
       if (visibleItems.length === 0) {
         emptyMsg.style.display = "block";
         return;
       }
       emptyMsg.style.display = "none";
 
-      if (renderedCount >= visibleItems.length) return;
-
+      const t = LANGUAGES[currentLang] || {};
       const fragment = document.createDocumentFragment();
-      for (let i = renderedCount; i < visibleItems.length; i++) {
-        fragment.appendChild(buildCardElement(visibleItems[i], t));
-      }
+
+      visibleItems.forEach((item) => {
+        const badgeType = getItemBadgeType(item.code);
+        const card = document.createElement("div");
+        card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
+
+        let badgeHtml = "";
+        if (badgeType === "soldout") {
+          badgeHtml = `<span class="status-badge soldout">${escapeHtml(t.soldOutBadge || "")}</span>`;
+        } else if (badgeType === "new") {
+          badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
+        }
+
+        card.innerHTML = `
+          <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" loading="lazy" />
+          <span class="num-tag">${escapeHtml(item.code)}</span>
+          ${badgeHtml}
+        `;
+        card.addEventListener("click", () => openModal(item));
+        fragment.appendChild(card);
+      });
+
       grid.appendChild(fragment);
-      renderedCount = visibleItems.length;
     }
 
-    async function ensureAllCatalogLoaded(seq, onBatchReady = null) {
+    async function ensureAllCatalogLoaded() {
       const subCats = getSubCategories();
       if (subCats.length === 0) {
-        return loadFolderItems(null, "", (_, currentList) => {
-          if (seq === selectSeq && currentList.length % RENDER_BATCH_SIZE === 0 && typeof onBatchReady === "function") {
-            onBatchReady();
-          }
-        });
+        return loadFolderItems(null, "");
       }
 
       const allCached = subCats.every((c) => {
@@ -1896,13 +1874,7 @@
       }
 
       await Promise.all(
-        subCats.map((c) =>
-          loadFolderItems(resolveCategoryFolder(c), c.prefix || "", (_, currentList) => {
-            if (seq === selectSeq && currentList.length % RENDER_BATCH_SIZE === 0 && typeof onBatchReady === "function") {
-              onBatchReady();
-            }
-          })
-        )
+        subCats.map((c) => loadFolderItems(resolveCategoryFolder(c), c.prefix || ""))
       );
       return getCachedSubCategoryItems(subCats);
     }
@@ -1921,31 +1893,26 @@
       if (cat.includeAllFolders) {
         const subCats = getSubCategories();
         const existing = subCats.length > 0 ? getCachedSubCategoryItems(subCats) : [];
+
         if (existing.length > 0) {
           visibleItems = existing;
           totalItemCount = existing.length;
           updateTotalBadge(LANGUAGES[currentLang] || {});
-          renderGridItems({ reset: true });
-        } else {
-          visibleItems = [];
-          renderedCount = 0;
-          grid.innerHTML = "";
-          updateTotalBadge(LANGUAGES[currentLang] || {});
+          renderGridItems();
+          return;
         }
 
-        const allItems = await ensureAllCatalogLoaded(seq, () => {
-          if (seq !== selectSeq) return;
-          const partial = subCats.length > 0 ? getCachedSubCategoryItems(subCats) : [];
-          visibleItems = partial;
-          totalItemCount = partial.length;
-          updateTotalBadge(LANGUAGES[currentLang] || {});
-          renderGridItems({ reset: false });
-        });
+        visibleItems = [];
+        grid.innerHTML = "";
+        updateTotalBadge(LANGUAGES[currentLang] || {});
+
+        const allItems = await ensureAllCatalogLoaded();
         if (seq !== selectSeq) return;
+
         visibleItems = allItems;
         totalItemCount = allItems.length;
         updateTotalBadge(LANGUAGES[currentLang] || {});
-        renderGridItems({ reset: false });
+        renderGridItems();
         return;
       }
 
@@ -1955,10 +1922,9 @@
 
       if (Array.isArray(folderCache[cacheKey])) {
         visibleItems = folderCache[cacheKey];
-        renderGridItems({ reset: true });
+        renderGridItems();
       } else {
         visibleItems = [];
-        renderedCount = 0;
         grid.innerHTML = "";
       }
 
@@ -1966,19 +1932,14 @@
         updateTotalBadge(LANGUAGES[currentLang] || {});
       }
 
-      const items = await loadFolderItems(folder, prefix, (_, currentList) => {
-        if (seq !== selectSeq) return;
-        visibleItems = [...currentList];
-        if (currentList.length % RENDER_BATCH_SIZE === 0) {
-          renderGridItems({ reset: false });
-        }
-      });
+      const items = await loadFolderItems(folder, prefix);
       if (seq !== selectSeq) return;
+
       visibleItems = items;
-      renderGridItems({ reset: false });
+      renderGridItems();
 
       if (typeof totalItemCount !== "number") {
-        const allItems = await ensureAllCatalogLoaded(seq);
+        const allItems = await ensureAllCatalogLoaded();
         if (seq !== selectSeq) return;
         totalItemCount = allItems.length;
         updateTotalBadge(LANGUAGES[currentLang] || {});
