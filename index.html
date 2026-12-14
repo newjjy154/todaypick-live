@@ -248,6 +248,46 @@
       border-color: var(--accent);
     }
 
+    @keyframes spinLoader {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes textPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.52; }
+    }
+
+    .loading-center {
+      max-width: 960px;
+      min-height: 54vh;
+      margin: 0 auto;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+      padding: 24px 16px;
+    }
+    .loading-center.show {
+      display: flex;
+    }
+    .loading-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid var(--border);
+      border-top-color: var(--text);
+      animation: spinLoader 0.8s linear infinite;
+    }
+    .loading-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--sub);
+      letter-spacing: -0.01em;
+      animation: textPulse 1.6s ease-in-out infinite;
+    }
+
     .grid {
       max-width: 960px;
       margin: 0 auto;
@@ -791,6 +831,11 @@
   </header>
 
   <nav class="cat-bar" id="catBar"></nav>
+
+  <div class="loading-center" id="loadingOverlay" aria-live="polite">
+    <div class="loading-spinner" aria-hidden="true"></div>
+    <div class="loading-text" id="loadingText"></div>
+  </div>
 
   <main class="grid" id="grid"></main>
   <div class="empty" id="emptyMsg"></div>
@@ -1454,6 +1499,8 @@
     const pageTitle = document.getElementById("pageTitle");
     const langSwitch = document.getElementById("langSwitch");
     const catBar = document.getElementById("catBar");
+    const loadingOverlay = document.getElementById("loadingOverlay");
+    const loadingText = document.getElementById("loadingText");
     const grid = document.getElementById("grid");
     const countBadge = document.getElementById("countBadge");
     const emptyMsg = document.getElementById("emptyMsg");
@@ -1500,6 +1547,21 @@
       zoomOutBtn: fsZoomOutBtn,
       zoomLabel: fsZoomLabel
     });
+
+    function syncLoadingLabel(langObj) {
+      const t = langObj || LANGUAGES[currentLang] || {};
+      loadingText.textContent = t.loadingText || t.loading || "";
+    }
+
+    function setLoadingState(isLoading) {
+      if (isLoading) {
+        syncLoadingLabel(LANGUAGES[currentLang] || {});
+        loadingOverlay.classList.add("show");
+        emptyMsg.style.display = "none";
+      } else {
+        loadingOverlay.classList.remove("show");
+      }
+    }
 
     function openFullscreenImage() {
       const currentSrc = modalMainImg.getAttribute("src");
@@ -1677,6 +1739,7 @@
 
       syncStaticLabels(t);
       syncThemeButtonIcon();
+      syncLoadingLabel(t);
       pageTitle.textContent = t.title || "";
       emptyMsg.textContent = t.empty || "";
       updateTotalBadge(t);
@@ -1825,6 +1888,10 @@
 
     function renderGridItems() {
       grid.innerHTML = "";
+      if (loadingOverlay.classList.contains("show")) {
+        emptyMsg.style.display = "none";
+        return;
+      }
       if (visibleItems.length === 0) {
         emptyMsg.style.display = "block";
         return;
@@ -1888,13 +1955,12 @@
         btn.classList.toggle("active", btn.dataset.catId === currentCatId);
       });
 
-      emptyMsg.style.display = "none";
-
       if (cat.includeAllFolders) {
         const subCats = getSubCategories();
         const existing = subCats.length > 0 ? getCachedSubCategoryItems(subCats) : [];
 
         if (existing.length > 0) {
+          setLoadingState(false);
           visibleItems = existing;
           totalItemCount = existing.length;
           updateTotalBadge(LANGUAGES[currentLang] || {});
@@ -1904,11 +1970,13 @@
 
         visibleItems = [];
         grid.innerHTML = "";
+        setLoadingState(true);
         updateTotalBadge(LANGUAGES[currentLang] || {});
 
         const allItems = await ensureAllCatalogLoaded();
         if (seq !== selectSeq) return;
 
+        setLoadingState(false);
         visibleItems = allItems;
         totalItemCount = allItems.length;
         updateTotalBadge(LANGUAGES[currentLang] || {});
@@ -1921,12 +1989,15 @@
       const cacheKey = `${folder || "__root__"}::${String(prefix).trim()}`;
 
       if (Array.isArray(folderCache[cacheKey])) {
+        setLoadingState(false);
         visibleItems = folderCache[cacheKey];
         renderGridItems();
-      } else {
-        visibleItems = [];
-        grid.innerHTML = "";
+        return;
       }
+
+      visibleItems = [];
+      grid.innerHTML = "";
+      setLoadingState(true);
 
       if (typeof totalItemCount !== "number") {
         updateTotalBadge(LANGUAGES[currentLang] || {});
@@ -1935,6 +2006,7 @@
       const items = await loadFolderItems(folder, prefix);
       if (seq !== selectSeq) return;
 
+      setLoadingState(false);
       visibleItems = items;
       renderGridItems();
 
