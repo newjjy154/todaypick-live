@@ -9,8 +9,8 @@ window.LOOKBOOK_CONFIG = {
   DEFAULT_LANG: "th",
 
   // 페이스북 페이지 ID 및 표시 이름
-  DEFAULT_FB_ID: "todaypick",
-  FB_PAGE_NAME: "TodayPick",
+  DEFAULT_FB_ID: "mjmingoo",
+  FB_PAGE_NAME: "mjmingoo",
 
   // 구글 Apps Script 웹훅 로그 URL
   TRACK_WEBHOOK_URL: "",
@@ -44,7 +44,7 @@ window.LOOKBOOK_CONFIG = {
     { id: "D_pants", prefix: "D", folder: "D_pants" }
   ],
 
-  // 다국어 문구 설정 (중앙 로딩 문구 loadingText 포함)
+  // 다국어 문구 설정
   LANGUAGES: {
     ko: {
       label: "한국어",
@@ -63,9 +63,9 @@ window.LOOKBOOK_CONFIG = {
       soldOutFbBtn: "재입고 문의하기",
       tiktokCopyBtn: "상품번호 {n} 복사하기",
       tiktokCopiedBtn: "복사 완료! 메시지에 붙여넣기 하세요",
-      fbGuidePrefix: "페이스북 페이지",
-      tiktokHighlight: "메시지",
-      contactGuide: "버튼을 누르면 품번이 자동 복사됩니다.\n{contact} {tiktok}로 보내주세요.",
+      fbGuidePrefix: "페이스북",
+      tiktokHighlight: "틱톡 메세지",
+      contactGuide: "{contact} 또는 {tiktok}로 문의 주세요.",
       msgText: "안녕하세요! {n}번 상품 문의드립니다.",
       zoomIn: "확대",
       zoomOut: "축소",
@@ -100,9 +100,9 @@ window.LOOKBOOK_CONFIG = {
       soldOutFbBtn: "สอบถามสินค้าเข้าเพิ่ม",
       tiktokCopyBtn: "คัดลอกรหัส {n}",
       tiktokCopiedBtn: "คัดลอกแล้ว! วางในแชทได้เลย",
-      fbGuidePrefix: "เพจ Facebook",
-      tiktokHighlight: "ข้อความ",
-      contactGuide: "กดปุ่มด้านบนเพื่อคัดลอกรหัสสินค้าอัตโนมัติ\nแล้วส่งมาที่ {tiktok} ของ {contact}",
+      fbGuidePrefix: "Facebook",
+      tiktokHighlight: "ข้อความ TikTok",
+      contactGuide: "สอบถามได้ที่ {contact} หรือ {tiktok} ค่ะ",
       msgText: "สวัสดีค่ะ สนใจสินค้ารหัส {n} ค่ะ",
       zoomIn: "ขยาย",
       zoomOut: "ย่อ",
@@ -137,9 +137,9 @@ window.LOOKBOOK_CONFIG = {
       soldOutFbBtn: "Inquire Restock",
       tiktokCopyBtn: "Copy Item Code {n}",
       tiktokCopiedBtn: "Copied! Paste it in chat",
-      fbGuidePrefix: "Facebook Page",
-      tiktokHighlight: "Message",
-      contactGuide: "Tap the button above to copy the item code.\nPlease send it via {tiktok} on {contact}.",
+      fbGuidePrefix: "Facebook",
+      tiktokHighlight: "TikTok Message",
+      contactGuide: "Please inquire via {contact} or {tiktok}.",
       msgText: "Hi! I'd like to inquire about item {n}.",
       zoomIn: "Zoom in",
       zoomOut: "Zoom out",
