@@ -13,7 +13,7 @@ window.LOOKBOOK_CONFIG = {
   FB_PAGE_NAME: "mjmingoo",
 
   // 구글 Apps Script 웹훅 로그 URL
-  TRACK_WEBHOOK_URL: "",
+  TRACK_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbzYIjMtqys8fWnIiUWxal8L0oycjzP-Oh0NX_8LRdRO_8pJ5BnwIrcrOo3IwqLTXcxqiA/exec",
   TRACK_SOURCES: true,
 
   // 이미지 탐색 규칙
