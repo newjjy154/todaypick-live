@@ -261,6 +261,18 @@
     @media (min-width: 900px) {
       .grid { grid-template-columns: repeat(4, 1fr); }
     }
+
+    @keyframes cardFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
     .item {
       position: relative;
       background: var(--card);
@@ -270,6 +282,7 @@
       aspect-ratio: 3 / 4;
       cursor: pointer;
       box-shadow: 0 2px 8px rgba(20, 20, 22, 0.04);
+      animation: cardFadeIn 0.22s ease-out both;
     }
     .item img {
       width: 100%;
@@ -906,6 +919,7 @@
     })();
 
     const EMPTY_STREAK_LIMIT = 3;
+    const RENDER_BATCH_SIZE = 4;
 
     function getItemSize(code) {
       const normalized = String(code || "").trim().toUpperCase();
@@ -1032,9 +1046,24 @@
       const ua = navigator.userAgent || "";
       const ref = document.referrer || "";
       const href = window.location.href || "";
-      return /TikTok|BytedanceWebview|ByteLocale|Musical_ly|aweme|ttwebview/i.test(ua)
-        || /tiktok\.com/i.test(ref)
-        || /[?&]utm_source=tiktok\b/i.test(href);
+
+      const hasTikTokPattern =
+        /TikTok|BytedanceWebview|ByteLocale|Musical_ly|aweme|ttwebview|trill/i.test(ua) ||
+        /tiktok\.com|bytedance\.com|musical\.ly/i.test(ref) ||
+        /[?&](?:tiktok=1|utm_source=tiktok)\b/i.test(href);
+
+      if (hasTikTokPattern) return true;
+
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isIOSWebView = isIOS && /AppleWebKit/i.test(ua) && !/Safari\//i.test(ua);
+      const hasTikTokBridge = Boolean(
+        window.TTJSBridge ||
+        window.bytedance ||
+        window.webkit?.messageHandlers?.TTJSBridge ||
+        window.webkit?.messageHandlers?.bytedance
+      );
+
+      return isIOSWebView || hasTikTokBridge;
     }
 
     function detectTrafficSource() {
@@ -1123,6 +1152,7 @@
     }
 
     let visibleItems = [];
+    let renderedCount = 0;
     let totalItemCount = null;
     let currentModalCode = null;
     let isCopiedState = false;
@@ -1662,7 +1692,7 @@
         if (cat) btn.textContent = getCategoryLabel(cat, lang);
       });
 
-      renderGridItems();
+      renderGridItems({ reset: true });
 
       if (currentModalCode !== null && modal.classList.contains("open")) {
         syncModalUI();
@@ -1799,48 +1829,61 @@
       return merged;
     }
 
-    function renderGridItems() {
-      grid.innerHTML = "";
+    function buildCardElement(item, langObj) {
+      const t = langObj || LANGUAGES[currentLang] || {};
+      const badgeType = getItemBadgeType(item.code);
+      const card = document.createElement("div");
+      card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
+
+      let badgeHtml = "";
+      if (badgeType === "soldout") {
+        badgeHtml = `<span class="status-badge soldout">${escapeHtml(t.soldOutBadge || "")}</span>`;
+      } else if (badgeType === "new") {
+        badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
+      }
+
+      card.innerHTML = `
+        <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" loading="lazy" />
+        <span class="num-tag">${escapeHtml(item.code)}</span>
+        ${badgeHtml}
+      `;
+      card.addEventListener("click", () => openModal(item));
+      return card;
+    }
+
+    function renderGridItems(options = {}) {
+      const reset = Boolean(options.reset);
+      const t = LANGUAGES[currentLang] || {};
+
+      if (reset) {
+        grid.innerHTML = "";
+        renderedCount = 0;
+      }
+
       if (visibleItems.length === 0) {
         emptyMsg.style.display = "block";
         return;
       }
       emptyMsg.style.display = "none";
 
-      const t = LANGUAGES[currentLang] || {};
+      if (renderedCount >= visibleItems.length) return;
+
       const fragment = document.createDocumentFragment();
-
-      visibleItems.forEach((item) => {
-        const badgeType = getItemBadgeType(item.code);
-        const card = document.createElement("div");
-        card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
-
-        let badgeHtml = "";
-        if (badgeType === "soldout") {
-          badgeHtml = `<span class="status-badge soldout">${escapeHtml(t.soldOutBadge || "")}</span>`;
-        } else if (badgeType === "new") {
-          badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
-        }
-
-        card.innerHTML = `
-          <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" loading="lazy" />
-          <span class="num-tag">${escapeHtml(item.code)}</span>
-          ${badgeHtml}
-        `;
-        card.addEventListener("click", () => openModal(item));
-        fragment.appendChild(card);
-      });
-
+      for (let i = renderedCount; i < visibleItems.length; i++) {
+        fragment.appendChild(buildCardElement(visibleItems[i], t));
+      }
       grid.appendChild(fragment);
+      renderedCount = visibleItems.length;
     }
 
-    async function ensureAllCatalogLoaded(seq, onProgress = null) {
+    async function ensureAllCatalogLoaded(seq, onBatchReady = null) {
       const subCats = getSubCategories();
       if (subCats.length === 0) {
-        const rootItems = await loadFolderItems(null, "", () => {
-          if (seq === selectSeq && typeof onProgress === "function") onProgress();
+        return loadFolderItems(null, "", (_, currentList) => {
+          if (seq === selectSeq && currentList.length % RENDER_BATCH_SIZE === 0 && typeof onBatchReady === "function") {
+            onBatchReady();
+          }
         });
-        return rootItems;
       }
 
       const allCached = subCats.every((c) => {
@@ -1854,8 +1897,10 @@
 
       await Promise.all(
         subCats.map((c) =>
-          loadFolderItems(resolveCategoryFolder(c), c.prefix || "", () => {
-            if (seq === selectSeq && typeof onProgress === "function") onProgress();
+          loadFolderItems(resolveCategoryFolder(c), c.prefix || "", (_, currentList) => {
+            if (seq === selectSeq && currentList.length % RENDER_BATCH_SIZE === 0 && typeof onBatchReady === "function") {
+              onBatchReady();
+            }
           })
         )
       );
@@ -1880,9 +1925,10 @@
           visibleItems = existing;
           totalItemCount = existing.length;
           updateTotalBadge(LANGUAGES[currentLang] || {});
-          renderGridItems();
+          renderGridItems({ reset: true });
         } else {
           visibleItems = [];
+          renderedCount = 0;
           grid.innerHTML = "";
           updateTotalBadge(LANGUAGES[currentLang] || {});
         }
@@ -1893,13 +1939,13 @@
           visibleItems = partial;
           totalItemCount = partial.length;
           updateTotalBadge(LANGUAGES[currentLang] || {});
-          renderGridItems();
+          renderGridItems({ reset: false });
         });
         if (seq !== selectSeq) return;
         visibleItems = allItems;
         totalItemCount = allItems.length;
         updateTotalBadge(LANGUAGES[currentLang] || {});
-        renderGridItems();
+        renderGridItems({ reset: false });
         return;
       }
 
@@ -1909,9 +1955,10 @@
 
       if (Array.isArray(folderCache[cacheKey])) {
         visibleItems = folderCache[cacheKey];
-        renderGridItems();
+        renderGridItems({ reset: true });
       } else {
         visibleItems = [];
+        renderedCount = 0;
         grid.innerHTML = "";
       }
 
@@ -1922,11 +1969,13 @@
       const items = await loadFolderItems(folder, prefix, (_, currentList) => {
         if (seq !== selectSeq) return;
         visibleItems = [...currentList];
-        renderGridItems();
+        if (currentList.length % RENDER_BATCH_SIZE === 0) {
+          renderGridItems({ reset: false });
+        }
       });
       if (seq !== selectSeq) return;
       visibleItems = items;
-      renderGridItems();
+      renderGridItems({ reset: false });
 
       if (typeof totalItemCount !== "number") {
         const allItems = await ensureAllCatalogLoaded(seq);
