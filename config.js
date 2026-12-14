@@ -22,9 +22,9 @@ window.LOOKBOOK_CONFIG = {
   EXT: "jpg",
 
   // 기본 사이즈 및 품번별 개별 사이즈
-  DEFAULT_SIZE: "FREE",
+  DEFAULT_SIZE: "S / M",
   SIZE_OVERRIDES: {
-    // 예: A1: "S / M",
+    // 예: A1: "FREE",
   },
 
   // 품절 및 신상품 품번 목록
@@ -56,7 +56,7 @@ window.LOOKBOOK_CONFIG = {
       empty: "등록된 상품이 없습니다.",
       themeToggle: "테마 전환",
       itemTitle: "{n}",
-      sizeBadge: "사이즈 {size}",
+      sizeBadge: "{size}",
       soldOutBadge: "품절",
       newBadge: "NEW",
       fbBtn: "페이스북 메시지로 주문 문의하기",
@@ -93,7 +93,7 @@ window.LOOKBOOK_CONFIG = {
       empty: "ยังไม่มีรายการสินค้า",
       themeToggle: "เปลี่ยนธีม",
       itemTitle: "{n}",
-      sizeBadge: "ไซส์ {size}",
+      sizeBadge: "{size}",
       soldOutBadge: "สินค้าหมด",
       newBadge: "NEW",
       fbBtn: "ทักแชทสั่งซื้อทาง Facebook",
@@ -130,7 +130,7 @@ window.LOOKBOOK_CONFIG = {
       empty: "No items available.",
       themeToggle: "Toggle theme",
       itemTitle: "{n}",
-      sizeBadge: "Size {size}",
+      sizeBadge: "{size}",
       soldOutBadge: "SOLD OUT",
       newBadge: "NEW",
       fbBtn: "Inquire via Facebook Message",
