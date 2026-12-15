@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>TodayPick — Fashion Product Catalog</title>
-  <meta name="description" content="TodayPick Apparel & Fashion Lookbook Catalog" />
+  <title>Min Live — Fashion Product Catalog</title>
+  <meta name="description" content="Min Live Apparel & Fashion Lookbook Catalog" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="TodayPick — Fashion Product Catalog" />
-  <meta property="og:description" content="TodayPick Apparel & Fashion Lookbook Catalog" />
+  <meta property="og:title" content="Min Live — Fashion Product Catalog" />
+  <meta property="og:description" content="Min Live Apparel & Fashion Lookbook Catalog" />
   <meta property="og:image" content="./img/og-preview.jpg" />
-  <meta property="og:url" content="" />
+  <meta property="og:url" content="https://min-live.pages.dev/" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="TodayPick — Fashion Product Catalog" />
-  <meta name="twitter:description" content="TodayPick Apparel & Fashion Lookbook Catalog" />
+  <meta name="twitter:title" content="Min Live — Fashion Product Catalog" />
+  <meta name="twitter:description" content="Min Live Apparel & Fashion Lookbook Catalog" />
   <meta name="twitter:image" content="./img/og-preview.jpg" />
   <style>
     :root,
@@ -909,8 +909,8 @@
     }
 
     (function applyOgMetadata() {
-      const ogTitle = String(APP_CFG.OG_TITLE || "TodayPick — Fashion Product Catalog").trim();
-      const ogDesc = String(APP_CFG.OG_DESCRIPTION || "TodayPick Apparel & Fashion Lookbook Catalog").trim();
+      const ogTitle = String(APP_CFG.OG_TITLE || "Min Live — Fashion Product Catalog").trim();
+      const ogDesc = String(APP_CFG.OG_DESCRIPTION || "Min Live Apparel & Fashion Lookbook Catalog").trim();
       const ogImage = toAbsoluteUrl(APP_CFG.OG_IMAGE || "./img/og-preview.jpg");
       const ogUrl = toAbsoluteUrl(APP_CFG.OG_URL || window.location.href.split("?")[0]);
 
@@ -1009,7 +1009,7 @@
     let currentLang = detectInitialLanguage();
     let currentCatId = CATEGORIES[0].id;
 
-    const THEME_STORAGE_KEY = "todaypick_lookbook_theme";
+    const THEME_STORAGE_KEY = "minlive_lookbook_theme";
     const themeToggleBtn = document.getElementById("themeToggleBtn");
     const systemDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
@@ -1144,7 +1144,7 @@
 
     const SESSION_ID = (() => {
       try {
-        const key = "todaypick_session_id";
+        const key = "minlive_session_id";
         let id = sessionStorage.getItem(key);
         if (!id) {
           id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
