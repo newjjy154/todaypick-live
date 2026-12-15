@@ -1,9 +1,9 @@
 window.LOOKBOOK_CONFIG = {
   // 페이지 및 OG 공유 메타데이터
-  OG_TITLE: "TodayPick — Fashion Product Catalog",
-  OG_DESCRIPTION: "TodayPick Apparel & Fashion Lookbook Catalog",
+  OG_TITLE: "Min Live — Fashion Product Catalog",
+  OG_DESCRIPTION: "Min Live Apparel & Fashion Lookbook Catalog",
   OG_IMAGE: "./img/og-preview.jpg",
-  OG_URL: "",
+  OG_URL: "https://min-live.pages.dev/",
 
   // 기본 언어 ("ko" | "th" | "en")
   DEFAULT_LANG: "th",
@@ -48,8 +48,8 @@ window.LOOKBOOK_CONFIG = {
   LANGUAGES: {
     ko: {
       label: "한국어",
-      pageTitle: "오늘의픽 — 상품 카탈로그",
-      title: "오늘의픽",
+      pageTitle: "Min Live — 상품 카탈로그",
+      title: "Min Live",
       count: "총 {n}개 상품",
       loading: "불러오는 중...",
       loadingText: "상품 불러오는 중...",
@@ -85,8 +85,8 @@ window.LOOKBOOK_CONFIG = {
     },
     th: {
       label: "ไทย",
-      pageTitle: "TodayPick — แคตตาล็อกสินค้า",
-      title: "TodayPick",
+      pageTitle: "Min Live — แคตตาล็อกสินค้า",
+      title: "Min Live",
       count: "ทั้งหมด {n} รายการ",
       loading: "กำลังโหลด...",
       loadingText: "กำลังโหลดสินค้า...",
@@ -122,8 +122,8 @@ window.LOOKBOOK_CONFIG = {
     },
     en: {
       label: "EN",
-      pageTitle: "TodayPick — Product Catalog",
-      title: "TodayPick",
+      pageTitle: "Min Live — Product Catalog",
+      title: "Min Live",
       count: "{n} items",
       loading: "Loading...",
       loadingText: "Loading items...",
