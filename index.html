@@ -963,7 +963,8 @@
       return map;
     })();
 
-    const EMPTY_STREAK_LIMIT = 3;
+    const BATCH_SIZE = 8;
+    const EMPTY_BATCH_STREAK_LIMIT = 2;
 
     function getItemSize(code) {
       const normalized = String(code || "").trim().toUpperCase();
@@ -1836,32 +1837,44 @@
         const baseDir = buildBaseDir(folder);
         const maxItems = APP_CFG.MAX_ITEMS || 60;
         const ext = APP_CFG.EXT || "jpg";
-        const items = [];
-        let emptyStreak = 0;
+        const foundMap = new Map();
+        let emptyBatchStreak = 0;
 
-        for (let i = 1; i <= maxItems; i++) {
-          const stem = formatFileStem(cleanPrefix, i);
-          const code = formatDisplayCode(cleanPrefix, i);
-          const okSrc = await findMainImageForSlot(baseDir, stem, ext);
+        for (let start = 1; start <= maxItems; start += BATCH_SIZE) {
+          const end = Math.min(maxItems, start + BATCH_SIZE - 1);
+          const batchIndices = [];
+          for (let i = start; i <= end; i++) {
+            batchIndices.push(i);
+          }
 
-          if (okSrc) {
-            emptyStreak = 0;
-            items.push({
-              num: i,
-              prefix: cleanPrefix,
-              stem,
-              code,
-              src: okSrc,
-              baseDir
-            });
+          const results = await Promise.all(
+            batchIndices.map(async (i) => {
+              const stem = formatFileStem(cleanPrefix, i);
+              const code = formatDisplayCode(cleanPrefix, i);
+              const okSrc = await findMainImageForSlot(baseDir, stem, ext);
+              return okSrc ? { num: i, prefix: cleanPrefix, stem, code, src: okSrc, baseDir } : null;
+            })
+          );
+
+          let batchHits = 0;
+          results.forEach((entry) => {
+            if (entry) {
+              foundMap.set(entry.num, entry);
+              batchHits += 1;
+            }
+          });
+
+          if (batchHits > 0) {
+            emptyBatchStreak = 0;
           } else {
-            emptyStreak += 1;
-            if (emptyStreak >= EMPTY_STREAK_LIMIT) {
+            emptyBatchStreak += 1;
+            if (emptyBatchStreak >= EMPTY_BATCH_STREAK_LIMIT) {
               break;
             }
           }
         }
 
+        const items = Array.from(foundMap.values()).sort((a, b) => a.num - b.num);
         folderCache[cacheKey] = items;
         delete folderPromiseCache[cacheKey];
         return items;
@@ -1931,19 +1944,30 @@
         return loadFolderItems(null, "");
       }
 
-      const allCached = subCats.every((c) => {
-        const key = `${resolveCategoryFolder(c)}::${String(c.prefix || "").trim()}`;
-        return Array.isArray(folderCache[key]);
-      });
-
-      if (allCached) {
-        return getCachedSubCategoryItems(subCats);
-      }
-
       await Promise.all(
         subCats.map((c) => loadFolderItems(resolveCategoryFolder(c), c.prefix || ""))
       );
       return getCachedSubCategoryItems(subCats);
+    }
+
+    function preloadRemainingCategories(excludeKey = "") {
+      const subCats = getSubCategories();
+      if (subCats.length === 0) return;
+
+      const targets = subCats.filter((c) => {
+        const key = `${resolveCategoryFolder(c)}::${String(c.prefix || "").trim()}`;
+        return key !== excludeKey && !Array.isArray(folderCache[key]);
+      });
+
+      if (targets.length === 0) return;
+
+      Promise.all(
+        targets.map((c) => loadFolderItems(resolveCategoryFolder(c), c.prefix || ""))
+      ).then(() => {
+        const allItems = getCachedSubCategoryItems(subCats);
+        totalItemCount = allItems.length;
+        updateTotalBadge(LANGUAGES[currentLang] || {});
+      }).catch(() => {});
     }
 
     async function selectCategory(catId) {
@@ -1958,8 +1982,12 @@
       if (cat.includeAllFolders) {
         const subCats = getSubCategories();
         const existing = subCats.length > 0 ? getCachedSubCategoryItems(subCats) : [];
+        const allCached = subCats.every((c) => {
+          const key = `${resolveCategoryFolder(c)}::${String(c.prefix || "").trim()}`;
+          return Array.isArray(folderCache[key]);
+        });
 
-        if (existing.length > 0) {
+        if (existing.length > 0 && allCached) {
           setLoadingState(false);
           visibleItems = existing;
           totalItemCount = existing.length;
@@ -1992,6 +2020,7 @@
         setLoadingState(false);
         visibleItems = folderCache[cacheKey];
         renderGridItems();
+        preloadRemainingCategories(cacheKey);
         return;
       }
 
@@ -2009,16 +2038,10 @@
       setLoadingState(false);
       visibleItems = items;
       renderGridItems();
-
-      if (typeof totalItemCount !== "number") {
-        const allItems = await ensureAllCatalogLoaded();
-        if (seq !== selectSeq) return;
-        totalItemCount = allItems.length;
-        updateTotalBadge(LANGUAGES[currentLang] || {});
-      }
+      preloadRemainingCategories(cacheKey);
     }
 
-    async function openModal(item) {
+    function openModal(item) {
       const { num, prefix = "", stem, code, src: firstSrc, baseDir = "" } = item;
       const resolvedStem = stem || formatFileStem(prefix, num);
       currentModalCode = code;
@@ -2042,15 +2065,15 @@
 
       const maxSub = APP_CFG.MAX_SUB_IMAGES || 6;
       const ext = APP_CFG.EXT || "jpg";
-      const subChecks = [];
-      for (let s = 2; s <= maxSub; s++) {
-        subChecks.push(checkImage(`${baseDir}/${resolvedStem}_${s}.${ext}`));
-      }
-      const validSubs = (await Promise.all(subChecks)).filter(Boolean);
+      const allCandidateSrcs = [encodedFirst];
 
-      if (validSubs.length > 0) {
-        const allImgs = [encodedFirst, ...validSubs.map(encodePathSegments)];
-        allImgs.forEach((src, idx) => {
+      for (let s = 2; s <= maxSub; s++) {
+        allCandidateSrcs.push(withCacheBust(encodePathSegments(`${baseDir}/${resolvedStem}_${s}.${ext}`)));
+      }
+
+      if (allCandidateSrcs.length > 1) {
+        let loadedSubCount = 0;
+        allCandidateSrcs.forEach((src, idx) => {
           const thumb = document.createElement("img");
           thumb.src = src;
           if (idx === 0) thumb.classList.add("active");
@@ -2060,9 +2083,20 @@
             thumbList.querySelectorAll("img").forEach((el) => el.classList.remove("active"));
             thumb.classList.add("active");
           });
+          if (idx > 0) {
+            thumb.addEventListener("load", () => {
+              loadedSubCount += 1;
+              thumbList.classList.add("show");
+            }, { once: true });
+            thumb.addEventListener("error", () => {
+              thumb.remove();
+              if (loadedSubCount === 0) {
+                thumbList.classList.remove("show");
+              }
+            }, { once: true });
+          }
           thumbList.appendChild(thumb);
         });
-        thumbList.classList.add("show");
       }
     }
 
