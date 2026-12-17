@@ -317,7 +317,8 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+      -webkit-touch-callout: default;
+      user-select: auto;
     }
     .item:active img { transform: scale(0.98); }
     .item.is-soldout img {
@@ -952,7 +953,6 @@
     })();
 
     const BATCH_SIZE = 8;
-    const INITIAL_PREVIEW_COUNT = 8;
     const EMPTY_BATCH_STREAK_LIMIT = 2;
 
     function getItemSize(code) {
@@ -1186,12 +1186,11 @@
     }
 
     let visibleItems = [];
-    let renderedCatKey = "";
-    let renderedItemKeys = [];
     let totalItemCount = null;
     let currentModalCode = null;
     let isCopiedState = false;
     let selectSeq = 0;
+    let fillRunId = 0;
     const folderCache = {};
     const folderPromiseCache = {};
 
@@ -1745,7 +1744,7 @@
         if (cat) btn.textContent = getCategoryLabel(cat, lang);
       });
 
-      renderGridItems({ forceRebuild: true });
+      renderGridItems();
 
       if (currentModalCode !== null && modal.classList.contains("open")) {
         syncModalUI();
@@ -1890,79 +1889,88 @@
       return merged;
     }
 
-    function getItemKey(item) {
-      return `${item.baseDir || ""}::${item.code || ""}`;
+    function fillImagesSequentially(runId, items) {
+      (async () => {
+        for (let i = 0; i < items.length; i++) {
+          if (runId !== fillRunId) return;
+          const item = items[i];
+          const imgEl = grid.querySelector(`.item[data-idx="${i}"] img`);
+          if (!imgEl) continue;
+
+          const targetUrl = withCacheBust(encodePathSegments(item.src));
+          if (imgEl.getAttribute("src") === targetUrl && imgEl.complete) {
+            continue;
+          }
+
+          await new Promise((resolve) => {
+            let settled = false;
+            const done = () => {
+              if (settled) return;
+              settled = true;
+              resolve();
+            };
+            imgEl.addEventListener("load", done, { once: true });
+            imgEl.addEventListener("error", done, { once: true });
+            imgEl.src = targetUrl;
+            setTimeout(done, 2500);
+          });
+        }
+      })().catch(() => {});
     }
 
-    function buildCardElement(item, idx, t) {
-      const isPriority = idx < INITIAL_PREVIEW_COUNT;
-      const badgeType = getItemBadgeType(item.code);
-      const card = document.createElement("div");
-      card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
-
-      let badgeHtml = "";
-      if (badgeType === "soldout") {
-        badgeHtml = `<span class="status-badge soldout">${escapeHtml(t.soldOutBadge || "")}</span>`;
-      } else if (badgeType === "new") {
-        badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
-      }
-
-      const imgAttr = isPriority
-        ? 'loading="eager" fetchpriority="high" decoding="async"'
-        : 'loading="lazy" fetchpriority="low" decoding="async"';
-
-      card.innerHTML = `
-        <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" ${imgAttr} />
-        <span class="num-tag">${escapeHtml(item.code)}</span>
-        ${badgeHtml}
-      `;
-      card.addEventListener("click", () => openModal(item));
-      return card;
-    }
-
-    function renderGridItems({ forceRebuild = false } = {}) {
+    function renderGridItems() {
+      const currentRunId = ++fillRunId;
+      grid.innerHTML = "";
       if (loadingOverlay.classList.contains("show")) {
         emptyMsg.style.display = "none";
         return;
       }
       if (visibleItems.length === 0) {
-        grid.innerHTML = "";
-        renderedCatKey = "";
-        renderedItemKeys = [];
         emptyMsg.style.display = "block";
         return;
       }
       emptyMsg.style.display = "none";
 
       const t = LANGUAGES[currentLang] || {};
-      const nextKeys = visibleItems.map(getItemKey);
-      const sameCategory = renderedCatKey === currentCatId;
-      const isPrefixAppend =
-        !forceRebuild &&
-        sameCategory &&
-        renderedItemKeys.length > 0 &&
-        nextKeys.length >= renderedItemKeys.length &&
-        renderedItemKeys.every((k, i) => nextKeys[i] === k);
-
-      if (isPrefixAppend) {
-        if (nextKeys.length === renderedItemKeys.length) return;
-        const fragment = document.createDocumentFragment();
-        for (let idx = renderedItemKeys.length; idx < visibleItems.length; idx++) {
-          fragment.appendChild(buildCardElement(visibleItems[idx], idx, t));
-        }
-        grid.appendChild(fragment);
-        renderedItemKeys = nextKeys;
-        return;
-      }
-
-      grid.innerHTML = "";
       const fragment = document.createDocumentFragment();
+
       visibleItems.forEach((item, idx) => {
-        fragment.appendChild(buildCardElement(item, idx, t));
+        const badgeType = getItemBadgeType(item.code);
+        const card = document.createElement("div");
+        card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
+        card.dataset.idx = String(idx);
+
+        let badgeHtml = "";
+        if (badgeType === "soldout") {
+          badgeHtml = `<span class="status-badge soldout">${escapeHtml(t.soldOutBadge || "")}</span>`;
+        } else if (badgeType === "new") {
+          badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
+        }
+
+        const imgEl = document.createElement("img");
+        imgEl.alt = item.code;
+        imgEl.decoding = "async";
+
+        const numEl = document.createElement("span");
+        numEl.className = "num-tag";
+        numEl.textContent = item.code;
+
+        card.appendChild(imgEl);
+        card.appendChild(numEl);
+        if (badgeHtml) {
+          const temp = document.createElement("div");
+          temp.innerHTML = badgeHtml;
+          while (temp.firstChild) {
+            card.appendChild(temp.firstChild);
+          }
+        }
+
+        card.addEventListener("click", () => openModal(item));
+        fragment.appendChild(card);
       });
+
       grid.appendChild(fragment);
-      renderedCatKey = currentCatId;
-      renderedItemKeys = nextKeys;
+      fillImagesSequentially(currentRunId, visibleItems);
     }
 
     async function ensureAllCatalogLoaded() {
@@ -1971,9 +1979,9 @@
         return loadFolderItems(null, "");
       }
 
-      await Promise.all(
-        subCats.map((c) => loadFolderItems(resolveCategoryFolder(c), c.prefix || ""))
-      );
+      for (const c of subCats) {
+        await loadFolderItems(resolveCategoryFolder(c), c.prefix || "");
+      }
       return getCachedSubCategoryItems(subCats);
     }
 
@@ -1988,13 +1996,14 @@
 
       if (targets.length === 0) return;
 
-      Promise.all(
-        targets.map((c) => loadFolderItems(resolveCategoryFolder(c), c.prefix || ""))
-      ).then(() => {
+      (async () => {
+        for (const c of targets) {
+          await loadFolderItems(resolveCategoryFolder(c), c.prefix || "");
+        }
         const allItems = getCachedSubCategoryItems(subCats);
         totalItemCount = allItems.length;
         updateTotalBadge(LANGUAGES[currentLang] || {});
-      }).catch(() => {});
+      })().catch(() => {});
     }
 
     async function selectCategory(catId) {
@@ -2024,26 +2033,9 @@
         }
 
         visibleItems = [];
-        renderedCatKey = "";
-        renderedItemKeys = [];
         grid.innerHTML = "";
         setLoadingState(true);
         updateTotalBadge(LANGUAGES[currentLang] || {});
-
-        if (subCats.length > 0) {
-          const firstSub = subCats[0];
-          const firstItems = await loadFolderItems(
-            resolveCategoryFolder(firstSub),
-            firstSub.prefix || ""
-          );
-          if (seq !== selectSeq) return;
-
-          if (firstItems.length > 0) {
-            setLoadingState(false);
-            visibleItems = firstItems.slice(0, INITIAL_PREVIEW_COUNT);
-            renderGridItems();
-          }
-        }
 
         const allItems = await ensureAllCatalogLoaded();
         if (seq !== selectSeq) return;
@@ -2069,8 +2061,6 @@
       }
 
       visibleItems = [];
-      renderedCatKey = "";
-      renderedItemKeys = [];
       grid.innerHTML = "";
       setLoadingState(true);
 
