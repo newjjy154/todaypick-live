@@ -600,13 +600,13 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
+      -webkit-touch-callout: default;
       cursor: default;
     }
     .stage-view.zoomed {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
       cursor: grab;
     }
     .stage-view.dragging {
@@ -623,8 +623,8 @@
       object-fit: contain;
       transform-origin: center center;
       will-change: transform;
-      -webkit-user-drag: none;
-      pointer-events: none;
+      -webkit-touch-callout: default;
+      user-select: auto;
     }
     .stage-view img.smooth {
       transition: transform 0.18s ease-out;
@@ -1914,7 +1914,8 @@
       const t = LANGUAGES[currentLang] || {};
       const fragment = document.createDocumentFragment();
 
-      visibleItems.forEach((item) => {
+      visibleItems.forEach((item, idx) => {
+        const isPriorityFirstFour = idx < 4;
         const badgeType = getItemBadgeType(item.code);
         const card = document.createElement("div");
         card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
@@ -1926,8 +1927,12 @@
           badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
         }
 
+        const imgAttr = isPriorityFirstFour
+          ? 'loading="eager" fetchpriority="high" decoding="async"'
+          : 'loading="lazy" fetchpriority="low" decoding="async"';
+
         card.innerHTML = `
-          <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" loading="lazy" />
+          <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" ${imgAttr} />
           <span class="num-tag">${escapeHtml(item.code)}</span>
           ${badgeHtml}
         `;
