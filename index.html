@@ -952,7 +952,6 @@
       return map;
     })();
 
-    const BATCH_SIZE = 8;
     const EMPTY_BATCH_STREAK_LIMIT = 2;
 
     function getItemSize(code) {
@@ -1189,10 +1188,8 @@
     let totalItemCount = null;
     let currentModalCode = null;
     let isCopiedState = false;
-    let selectSeq = 0;
-    let fillRunId = 0;
+    let appendRunId = 0;
     const folderCache = {};
-    const folderPromiseCache = {};
 
     const MIN_SCALE = 1;
     const MAX_SCALE = 3.5;
@@ -1813,268 +1810,152 @@
       return checkImage(`${baseDir}/${stem}_1.${ext}`);
     }
 
-    function loadFolderItems(folder, prefix = "") {
-      const cleanPrefix = (prefix !== undefined && prefix !== null) ? String(prefix).trim() : "";
-      const cacheKey = `${folder || "__root__"}::${cleanPrefix}`;
-      if (folderCache[cacheKey]) {
-        return Promise.resolve(folderCache[cacheKey]);
-      }
-      if (folderPromiseCache[cacheKey]) {
-        return folderPromiseCache[cacheKey];
-      }
-
-      const promise = (async () => {
-        const baseDir = buildBaseDir(folder);
-        const maxItems = APP_CFG.MAX_ITEMS || 60;
-        const ext = APP_CFG.EXT || "jpg";
-        const foundMap = new Map();
-        let emptyBatchStreak = 0;
-
-        for (let start = 1; start <= maxItems; start += BATCH_SIZE) {
-          const end = Math.min(maxItems, start + BATCH_SIZE - 1);
-          const batchIndices = [];
-          for (let i = start; i <= end; i++) {
-            batchIndices.push(i);
-          }
-
-          const results = await Promise.all(
-            batchIndices.map(async (i) => {
-              const stem = formatFileStem(cleanPrefix, i);
-              const code = formatDisplayCode(cleanPrefix, i);
-              const okSrc = await findMainImageForSlot(baseDir, stem, ext);
-              return okSrc ? { num: i, prefix: cleanPrefix, stem, code, src: okSrc, baseDir } : null;
-            })
-          );
-
-          let batchHits = 0;
-          results.forEach((entry) => {
-            if (entry) {
-              foundMap.set(entry.num, entry);
-              batchHits += 1;
-            }
-          });
-
-          if (batchHits > 0) {
-            emptyBatchStreak = 0;
-          } else {
-            emptyBatchStreak += 1;
-            if (emptyBatchStreak >= EMPTY_BATCH_STREAK_LIMIT) {
-              break;
-            }
-          }
-        }
-
-        const items = Array.from(foundMap.values()).sort((a, b) => a.num - b.num);
-        folderCache[cacheKey] = items;
-        delete folderPromiseCache[cacheKey];
-        return items;
-      })();
-
-      folderPromiseCache[cacheKey] = promise;
-      return promise;
-    }
-
     function getSubCategories() {
       return CATEGORIES.filter((c) => !c.includeAllFolders && resolveCategoryFolder(c));
     }
 
-    function getCachedSubCategoryItems(subCats) {
-      const merged = [];
-      subCats.forEach((sc) => {
-        const key = `${resolveCategoryFolder(sc)}::${String(sc.prefix || "").trim()}`;
-        if (Array.isArray(folderCache[key])) {
-          merged.push(...folderCache[key]);
-        }
-      });
-      return merged;
+    function createCardElement(item, isPriority = false) {
+      const t = LANGUAGES[currentLang] || {};
+      const badgeType = getItemBadgeType(item.code);
+      const card = document.createElement("div");
+      card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
+
+      let badgeHtml = "";
+      if (badgeType === "soldout") {
+        badgeHtml = `<span class="status-badge soldout">${escapeHtml(t.soldOutBadge || "")}</span>`;
+      } else if (badgeType === "new") {
+        badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
+      }
+
+      const imgAttr = isPriority
+        ? 'loading="eager" fetchpriority="high" decoding="async"'
+        : 'loading="lazy" fetchpriority="low" decoding="async"';
+
+      card.innerHTML = `
+        <img src="${withCacheBust(encodePathSegments(item.src))}" alt="${escapeHtml(item.code)}" ${imgAttr} />
+        <span class="num-tag">${escapeHtml(item.code)}</span>
+        ${badgeHtml}
+      `;
+      card.addEventListener("click", () => openModal(item));
+      return card;
     }
 
-    function fillImagesSequentially(runId, items) {
-      (async () => {
-        for (let i = 0; i < items.length; i++) {
-          if (runId !== fillRunId) return;
-          const item = items[i];
-          const imgEl = grid.querySelector(`.item[data-idx="${i}"] img`);
-          if (!imgEl) continue;
+    function appendCardsToGrid(items, startIdx = 0) {
+      if (!items || items.length === 0) return;
+      const fragment = document.createDocumentFragment();
+      items.forEach((item, idx) => {
+        fragment.appendChild(createCardElement(item, startIdx + idx < 4));
+      });
+      grid.appendChild(fragment);
+    }
 
-          const targetUrl = withCacheBust(encodePathSegments(item.src));
-          if (imgEl.getAttribute("src") === targetUrl && imgEl.complete) {
-            continue;
-          }
+    async function streamFolderInChunks(folder, prefix, runId, onChunk) {
+      const cleanPrefix = (prefix !== undefined && prefix !== null) ? String(prefix).trim() : "";
+      const cacheKey = `${folder || "__root__"}::${cleanPrefix}`;
 
-          await new Promise((resolve) => {
-            let settled = false;
-            const done = () => {
-              if (settled) return;
-              settled = true;
-              resolve();
-            };
-            imgEl.addEventListener("load", done, { once: true });
-            imgEl.addEventListener("error", done, { once: true });
-            imgEl.src = targetUrl;
-            setTimeout(done, 2500);
-          });
+      if (Array.isArray(folderCache[cacheKey])) {
+        onChunk(folderCache[cacheKey]);
+        return folderCache[cacheKey];
+      }
+
+      const baseDir = buildBaseDir(folder);
+      const maxItems = APP_CFG.MAX_ITEMS || 60;
+      const ext = APP_CFG.EXT || "jpg";
+      const foundItems = [];
+      let emptyBatchStreak = 0;
+
+      for (let start = 1; start <= maxItems; start += 4) {
+        if (runId !== appendRunId) return null;
+
+        const end = Math.min(maxItems, start + 3);
+        const batchIndices = [];
+        for (let i = start; i <= end; i++) {
+          batchIndices.push(i);
         }
-      })().catch(() => {});
+
+        const results = await Promise.all(
+          batchIndices.map(async (i) => {
+            const stem = formatFileStem(cleanPrefix, i);
+            const code = formatDisplayCode(cleanPrefix, i);
+            const okSrc = await findMainImageForSlot(baseDir, stem, ext);
+            return okSrc ? { num: i, prefix: cleanPrefix, stem, code, src: okSrc, baseDir } : null;
+          })
+        );
+
+        if (runId !== appendRunId) return null;
+
+        const validChunk = results.filter(Boolean).sort((a, b) => a.num - b.num);
+
+        if (validChunk.length > 0) {
+          emptyBatchStreak = 0;
+          foundItems.push(...validChunk);
+          onChunk(validChunk);
+        } else {
+          emptyBatchStreak += 1;
+          if (emptyBatchStreak >= EMPTY_BATCH_STREAK_LIMIT) {
+            break;
+          }
+        }
+      }
+
+      folderCache[cacheKey] = foundItems;
+      return foundItems;
     }
 
     function renderGridItems() {
-      const currentRunId = ++fillRunId;
       grid.innerHTML = "";
-      if (loadingOverlay.classList.contains("show")) {
-        emptyMsg.style.display = "none";
-        return;
-      }
       if (visibleItems.length === 0) {
         emptyMsg.style.display = "block";
         return;
       }
       emptyMsg.style.display = "none";
-
-      const t = LANGUAGES[currentLang] || {};
-      const fragment = document.createDocumentFragment();
-
-      visibleItems.forEach((item, idx) => {
-        const badgeType = getItemBadgeType(item.code);
-        const card = document.createElement("div");
-        card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
-        card.dataset.idx = String(idx);
-
-        let badgeHtml = "";
-        if (badgeType === "soldout") {
-          badgeHtml = `<span class="status-badge soldout">${escapeHtml(t.soldOutBadge || "")}</span>`;
-        } else if (badgeType === "new") {
-          badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
-        }
-
-        const imgEl = document.createElement("img");
-        imgEl.alt = item.code;
-        imgEl.decoding = "async";
-
-        const numEl = document.createElement("span");
-        numEl.className = "num-tag";
-        numEl.textContent = item.code;
-
-        card.appendChild(imgEl);
-        card.appendChild(numEl);
-        if (badgeHtml) {
-          const temp = document.createElement("div");
-          temp.innerHTML = badgeHtml;
-          while (temp.firstChild) {
-            card.appendChild(temp.firstChild);
-          }
-        }
-
-        card.addEventListener("click", () => openModal(item));
-        fragment.appendChild(card);
-      });
-
-      grid.appendChild(fragment);
-      fillImagesSequentially(currentRunId, visibleItems);
-    }
-
-    async function ensureAllCatalogLoaded() {
-      const subCats = getSubCategories();
-      if (subCats.length === 0) {
-        return loadFolderItems(null, "");
-      }
-
-      for (const c of subCats) {
-        await loadFolderItems(resolveCategoryFolder(c), c.prefix || "");
-      }
-      return getCachedSubCategoryItems(subCats);
-    }
-
-    function preloadRemainingCategories(excludeKey = "") {
-      const subCats = getSubCategories();
-      if (subCats.length === 0) return;
-
-      const targets = subCats.filter((c) => {
-        const key = `${resolveCategoryFolder(c)}::${String(c.prefix || "").trim()}`;
-        return key !== excludeKey && !Array.isArray(folderCache[key]);
-      });
-
-      if (targets.length === 0) return;
-
-      (async () => {
-        for (const c of targets) {
-          await loadFolderItems(resolveCategoryFolder(c), c.prefix || "");
-        }
-        const allItems = getCachedSubCategoryItems(subCats);
-        totalItemCount = allItems.length;
-        updateTotalBadge(LANGUAGES[currentLang] || {});
-      })().catch(() => {});
+      appendCardsToGrid(visibleItems, 0);
     }
 
     async function selectCategory(catId) {
       const cat = CATEGORIES.find((c) => c.id === catId) || CATEGORIES[0];
-      const seq = ++selectSeq;
+      const runId = ++appendRunId;
       currentCatId = cat.id;
 
       catBar.querySelectorAll(".cat-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.catId === currentCatId);
       });
 
-      if (cat.includeAllFolders) {
-        const subCats = getSubCategories();
-        const existing = subCats.length > 0 ? getCachedSubCategoryItems(subCats) : [];
-        const allCached = subCats.every((c) => {
-          const key = `${resolveCategoryFolder(c)}::${String(c.prefix || "").trim()}`;
-          return Array.isArray(folderCache[key]);
+      setLoadingState(false);
+      grid.innerHTML = "";
+      emptyMsg.style.display = "none";
+      visibleItems = [];
+
+      const targetCats = cat.includeAllFolders ? getSubCategories() : [cat];
+      if (targetCats.length === 0) {
+        emptyMsg.style.display = "block";
+        return;
+      }
+
+      let renderedCount = 0;
+
+      for (const c of targetCats) {
+        const folder = resolveCategoryFolder(c);
+        const prefix = c.prefix || "";
+
+        await streamFolderInChunks(folder, prefix, runId, (chunk) => {
+          if (runId !== appendRunId) return;
+          appendCardsToGrid(chunk, renderedCount);
+          visibleItems.push(...chunk);
+          renderedCount += chunk.length;
+
+          if (cat.includeAllFolders) {
+            totalItemCount = renderedCount;
+            updateTotalBadge(LANGUAGES[currentLang] || {});
+          }
         });
 
-        if (existing.length > 0 && allCached) {
-          setLoadingState(false);
-          visibleItems = existing;
-          totalItemCount = existing.length;
-          updateTotalBadge(LANGUAGES[currentLang] || {});
-          renderGridItems();
-          return;
-        }
-
-        visibleItems = [];
-        grid.innerHTML = "";
-        setLoadingState(true);
-        updateTotalBadge(LANGUAGES[currentLang] || {});
-
-        const allItems = await ensureAllCatalogLoaded();
-        if (seq !== selectSeq) return;
-
-        setLoadingState(false);
-        visibleItems = allItems;
-        totalItemCount = allItems.length;
-        updateTotalBadge(LANGUAGES[currentLang] || {});
-        renderGridItems();
-        return;
+        if (runId !== appendRunId) return;
       }
 
-      const folder = resolveCategoryFolder(cat);
-      const prefix = cat.prefix || "";
-      const cacheKey = `${folder || "__root__"}::${String(prefix).trim()}`;
-
-      if (Array.isArray(folderCache[cacheKey])) {
-        setLoadingState(false);
-        visibleItems = folderCache[cacheKey];
-        renderGridItems();
-        preloadRemainingCategories(cacheKey);
-        return;
+      if (visibleItems.length === 0) {
+        emptyMsg.style.display = "block";
       }
-
-      visibleItems = [];
-      grid.innerHTML = "";
-      setLoadingState(true);
-
-      if (typeof totalItemCount !== "number") {
-        updateTotalBadge(LANGUAGES[currentLang] || {});
-      }
-
-      const items = await loadFolderItems(folder, prefix);
-      if (seq !== selectSeq) return;
-
-      setLoadingState(false);
-      visibleItems = items;
-      renderGridItems();
-      preloadRemainingCategories(cacheKey);
     }
 
     function openModal(item) {
