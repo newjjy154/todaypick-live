@@ -302,17 +302,6 @@
       .grid { grid-template-columns: repeat(4, 1fr); }
     }
 
-    @keyframes cardFadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(6px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
     .item {
       position: relative;
       background: var(--card);
@@ -322,7 +311,6 @@
       aspect-ratio: 3 / 4;
       cursor: pointer;
       box-shadow: 0 2px 8px rgba(20, 20, 22, 0.04);
-      animation: cardFadeIn 0.22s ease-out both;
     }
     .item img {
       width: 100%;
@@ -964,6 +952,7 @@
     })();
 
     const BATCH_SIZE = 8;
+    const INITIAL_PREVIEW_COUNT = 8;
     const EMPTY_BATCH_STREAK_LIMIT = 2;
 
     function getItemSize(code) {
@@ -1197,6 +1186,8 @@
     }
 
     let visibleItems = [];
+    let renderedCatKey = "";
+    let renderedItemKeys = [];
     let totalItemCount = null;
     let currentModalCode = null;
     let isCopiedState = false;
@@ -1754,7 +1745,7 @@
         if (cat) btn.textContent = getCategoryLabel(cat, lang);
       });
 
-      renderGridItems();
+      renderGridItems({ forceRebuild: true });
 
       if (currentModalCode !== null && modal.classList.contains("open")) {
         syncModalUI();
@@ -1899,48 +1890,79 @@
       return merged;
     }
 
-    function renderGridItems() {
-      grid.innerHTML = "";
+    function getItemKey(item) {
+      return `${item.baseDir || ""}::${item.code || ""}`;
+    }
+
+    function buildCardElement(item, idx, t) {
+      const isPriority = idx < INITIAL_PREVIEW_COUNT;
+      const badgeType = getItemBadgeType(item.code);
+      const card = document.createElement("div");
+      card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
+
+      let badgeHtml = "";
+      if (badgeType === "soldout") {
+        badgeHtml = `<span class="status-badge soldout">${escapeHtml(t.soldOutBadge || "")}</span>`;
+      } else if (badgeType === "new") {
+        badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
+      }
+
+      const imgAttr = isPriority
+        ? 'loading="eager" fetchpriority="high" decoding="async"'
+        : 'loading="lazy" fetchpriority="low" decoding="async"';
+
+      card.innerHTML = `
+        <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" ${imgAttr} />
+        <span class="num-tag">${escapeHtml(item.code)}</span>
+        ${badgeHtml}
+      `;
+      card.addEventListener("click", () => openModal(item));
+      return card;
+    }
+
+    function renderGridItems({ forceRebuild = false } = {}) {
       if (loadingOverlay.classList.contains("show")) {
         emptyMsg.style.display = "none";
         return;
       }
       if (visibleItems.length === 0) {
+        grid.innerHTML = "";
+        renderedCatKey = "";
+        renderedItemKeys = [];
         emptyMsg.style.display = "block";
         return;
       }
       emptyMsg.style.display = "none";
 
       const t = LANGUAGES[currentLang] || {};
-      const fragment = document.createDocumentFragment();
+      const nextKeys = visibleItems.map(getItemKey);
+      const sameCategory = renderedCatKey === currentCatId;
+      const isPrefixAppend =
+        !forceRebuild &&
+        sameCategory &&
+        renderedItemKeys.length > 0 &&
+        nextKeys.length >= renderedItemKeys.length &&
+        renderedItemKeys.every((k, i) => nextKeys[i] === k);
 
-      visibleItems.forEach((item, idx) => {
-        const isPriorityFirstFour = idx < 4;
-        const badgeType = getItemBadgeType(item.code);
-        const card = document.createElement("div");
-        card.className = "item" + (badgeType === "soldout" ? " is-soldout" : "");
-
-        let badgeHtml = "";
-        if (badgeType === "soldout") {
-          badgeHtml = `<span class="status-badge soldout">${escapeHtml(t.soldOutBadge || "")}</span>`;
-        } else if (badgeType === "new") {
-          badgeHtml = `<span class="status-badge new">${escapeHtml(t.newBadge || "")}</span>`;
+      if (isPrefixAppend) {
+        if (nextKeys.length === renderedItemKeys.length) return;
+        const fragment = document.createDocumentFragment();
+        for (let idx = renderedItemKeys.length; idx < visibleItems.length; idx++) {
+          fragment.appendChild(buildCardElement(visibleItems[idx], idx, t));
         }
+        grid.appendChild(fragment);
+        renderedItemKeys = nextKeys;
+        return;
+      }
 
-        const imgAttr = isPriorityFirstFour
-          ? 'loading="eager" fetchpriority="high" decoding="async"'
-          : 'loading="lazy" fetchpriority="low" decoding="async"';
-
-        card.innerHTML = `
-          <img src="${encodePathSegments(item.src)}" alt="${escapeHtml(item.code)}" ${imgAttr} />
-          <span class="num-tag">${escapeHtml(item.code)}</span>
-          ${badgeHtml}
-        `;
-        card.addEventListener("click", () => openModal(item));
-        fragment.appendChild(card);
+      grid.innerHTML = "";
+      const fragment = document.createDocumentFragment();
+      visibleItems.forEach((item, idx) => {
+        fragment.appendChild(buildCardElement(item, idx, t));
       });
-
       grid.appendChild(fragment);
+      renderedCatKey = currentCatId;
+      renderedItemKeys = nextKeys;
     }
 
     async function ensureAllCatalogLoaded() {
@@ -2002,6 +2024,8 @@
         }
 
         visibleItems = [];
+        renderedCatKey = "";
+        renderedItemKeys = [];
         grid.innerHTML = "";
         setLoadingState(true);
         updateTotalBadge(LANGUAGES[currentLang] || {});
@@ -2016,7 +2040,7 @@
 
           if (firstItems.length > 0) {
             setLoadingState(false);
-            visibleItems = firstItems.slice(0, 4);
+            visibleItems = firstItems.slice(0, INITIAL_PREVIEW_COUNT);
             renderGridItems();
           }
         }
@@ -2045,6 +2069,8 @@
       }
 
       visibleItems = [];
+      renderedCatKey = "";
+      renderedItemKeys = [];
       grid.innerHTML = "";
       setLoadingState(true);
 
