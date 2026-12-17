@@ -2006,6 +2006,21 @@
         setLoadingState(true);
         updateTotalBadge(LANGUAGES[currentLang] || {});
 
+        if (subCats.length > 0) {
+          const firstSub = subCats[0];
+          const firstItems = await loadFolderItems(
+            resolveCategoryFolder(firstSub),
+            firstSub.prefix || ""
+          );
+          if (seq !== selectSeq) return;
+
+          if (firstItems.length > 0) {
+            setLoadingState(false);
+            visibleItems = firstItems.slice(0, 4);
+            renderGridItems();
+          }
+        }
+
         const allItems = await ensureAllCatalogLoaded();
         if (seq !== selectSeq) return;
 
